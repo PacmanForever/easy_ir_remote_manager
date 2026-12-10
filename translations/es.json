@@ -1,0 +1,141 @@
+{
+  "config": {
+    "abort": {
+      "no_emitters": "No hay emisores infrarrojos disponibles. Configura primero un dispositivo IR compatible en Home Assistant; su integración debe proporcionar una entidad emisora infrared.*."
+    },
+    "error": {
+      "required": "Este campo es obligatorio.",
+      "invalid_id": "Usa un ID inglés en minúsculas que empiece por una letra; solo se permiten letras, números y guiones bajos.",
+      "duplicate_id": "Este ID ya está en uso.",
+      "invalid_emitter": "Selecciona un emisor Infrared disponible."
+    },
+    "step": {
+      "user": {
+        "title": "Crear un mando",
+        "description": "Configura primero un dispositivo IR compatible en Home Assistant. Su integración suele crear una entidad emisora infrared.*. Selecciona aquí esa entidad; Infrared es un componente de construcción, no un dispositivo que se añada por sí solo. Varios mandos pueden usar el mismo emisor.",
+        "data": {
+          "name": "Nombre del mando",
+          "entity_key": "ID de entidad en inglés",
+          "emitter_entity_id": "Emisor infrarrojo"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Gestionar mando",
+        "menu_options": {
+          "edit_remote": "Editar mando",
+          "add_device": "Añadir grupo de dispositivos",
+          "edit_device": "Renombrar grupo de dispositivos",
+          "delete_device": "Eliminar grupo de dispositivos",
+          "add_command": "Añadir comando",
+          "edit_command": "Editar comando",
+          "delete_command": "Eliminar comando"
+        }
+      },
+      "edit_remote": {
+        "title": "Editar mando",
+        "data": {"name": "Nombre del mando", "emitter_entity_id": "Emisor infrarrojo"}
+      },
+      "add_device": {
+        "title": "Añadir grupo de dispositivos",
+        "data": {"device_id": "ID del dispositivo en inglés", "name": "Nombre del dispositivo"}
+      },
+      "edit_device": {
+        "title": "Seleccionar grupo",
+        "data": {"device_id": "Grupo de dispositivos"}
+      },
+      "edit_device_name": {
+        "title": "Renombrar grupo",
+        "data": {"name": "Nombre del dispositivo"}
+      },
+      "delete_device": {
+        "title": "Seleccionar grupo",
+        "data": {"device_id": "Grupo de dispositivos"}
+      },
+      "delete_device_confirm": {
+        "title": "Confirmar eliminación",
+        "description": "Al eliminar este grupo también se eliminan sus comandos.",
+        "data": {"confirm": "Eliminar este grupo y sus comandos"}
+      },
+      "add_command": {
+        "title": "Seleccionar grupo",
+        "data": {"device_id": "Grupo de dispositivos"}
+      },
+      "add_command_details": {
+        "title": "Detalles del comando",
+        "data": {
+          "command_id": "ID del comando en inglés",
+          "name": "Nombre del comando",
+          "format": "Formato de señal"
+        }
+      },
+      "edit_command": {
+        "title": "Seleccionar grupo",
+        "data": {"device_id": "Grupo de dispositivos"}
+      },
+      "edit_command_select": {
+        "title": "Seleccionar comando",
+        "data": {"command_id": "Comando"}
+      },
+      "edit_command_details": {
+        "title": "Editar detalles",
+        "data": {"name": "Nombre del comando", "format": "Formato de señal"}
+      },
+      "command_payload": {
+        "title": "Datos de señal",
+        "description": "Introduce los datos para el formato seleccionado. Detalle de validación: {validation_error}",
+        "data": {
+          "payload": "Código IR o timings sin procesar",
+          "modulation_hz": "Frecuencia de modulación (Hz)"
+        }
+      },
+      "delete_command": {
+        "title": "Seleccionar grupo",
+        "data": {"device_id": "Grupo de dispositivos"}
+      },
+      "delete_command_select": {
+        "title": "Seleccionar comando",
+        "data": {"command_id": "Comando"}
+      },
+      "delete_command_confirm": {
+        "title": "Confirmar eliminación",
+        "data": {"confirm": "Eliminar este comando"}
+      }
+    },
+    "error": {
+      "required": "Este campo es obligatorio.",
+      "invalid_id": "Usa un ID inglés en minúsculas que empiece por una letra; solo se permiten letras, números y guiones bajos.",
+      "duplicate_id": "Este ID ya está en uso.",
+      "invalid_command": "Los datos de señal no son válidos. Comprueba el formato y la frecuencia."
+    },
+    "abort": {
+      "no_devices": "Crea primero un grupo de dispositivos.",
+      "no_commands": "Crea primero un comando."
+    }
+  },
+  "entity": {
+    "remote": {
+      "remote": {"name": "Mando"}
+    }
+  },
+  "selector": {
+    "command_format": {
+      "options": {
+        "pronto": "Pronto hexadecimal",
+        "nec": "Dirección y comando NEC",
+        "raw_timings": "Timings sin procesar con signo",
+        "tuya_zosung": "Código aprendido Tuya/Zosung (Base64)"
+      }
+    }
+  },
+  "exceptions": {
+    "emitter_unavailable": {"message": "El emisor Infrared {entity_id} no está disponible."},
+    "device_required": {"message": "Selecciona un grupo en el campo de dispositivo."},
+    "device_not_found": {"message": "El grupo {device} no existe en este mando."},
+    "command_not_found": {"message": "El comando {command} no existe en el grupo {device}."},
+    "invalid_stored_command": {"message": "El comando guardado {command} no es válido: {error}"}
+  }
+}

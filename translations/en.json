@@ -1,0 +1,172 @@
+{
+  "config": {
+    "abort": {
+      "no_emitters": "No infrared emitters are available. First set up a compatible IR device in Home Assistant; its device integration must provide an infrared.* emitter entity."
+    },
+    "error": {
+      "required": "This field is required.",
+      "invalid_id": "Use a lowercase English ID starting with a letter; only letters, digits, and underscores are allowed.",
+      "duplicate_id": "This ID is already in use.",
+      "invalid_emitter": "Select an available Infrared emitter."
+    },
+    "step": {
+      "user": {
+        "title": "Create a remote",
+        "description": "First configure a compatible IR device in Home Assistant. Its integration usually creates an infrared.* emitter entity. Select that existing entity here; the Infrared building block is not added as a device by itself. The same emitter can be used by multiple remotes.",
+        "data": {
+          "name": "Remote name",
+          "entity_key": "English entity ID",
+          "emitter_entity_id": "Infrared emitter"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Manage remote",
+        "menu_options": {
+          "edit_remote": "Edit remote",
+          "add_device": "Add device group",
+          "edit_device": "Rename device group",
+          "delete_device": "Delete device group",
+          "add_command": "Add command",
+          "edit_command": "Edit command",
+          "delete_command": "Delete command"
+        }
+      },
+      "edit_remote": {
+        "title": "Edit remote",
+        "data": {
+          "name": "Remote name",
+          "emitter_entity_id": "Infrared emitter"
+        }
+      },
+      "add_device": {
+        "title": "Add device group",
+        "data": {
+          "device_id": "English device ID",
+          "name": "Device name"
+        }
+      },
+      "edit_device": {
+        "title": "Select device group",
+        "data": {
+          "device_id": "Device group"
+        }
+      },
+      "edit_device_name": {
+        "title": "Rename device group",
+        "data": {
+          "name": "Device name"
+        }
+      },
+      "delete_device": {
+        "title": "Select device group",
+        "data": {
+          "device_id": "Device group"
+        }
+      },
+      "delete_device_confirm": {
+        "title": "Confirm deletion",
+        "description": "Deleting this group also deletes all its commands.",
+        "data": {
+          "confirm": "Delete this device group and its commands"
+        }
+      },
+      "add_command": {
+        "title": "Select device group",
+        "data": {
+          "device_id": "Device group"
+        }
+      },
+      "add_command_details": {
+        "title": "Command details",
+        "data": {
+          "command_id": "English command ID",
+          "name": "Command name",
+          "format": "Signal format"
+        }
+      },
+      "edit_command": {
+        "title": "Select device group",
+        "data": {
+          "device_id": "Device group"
+        }
+      },
+      "edit_command_select": {
+        "title": "Select command",
+        "data": {
+          "command_id": "Command"
+        }
+      },
+      "edit_command_details": {
+        "title": "Edit command details",
+        "data": {
+          "name": "Command name",
+          "format": "Signal format"
+        }
+      },
+      "command_payload": {
+        "title": "Signal data",
+        "description": "Enter the signal data for the selected format. Validation detail: {validation_error}",
+        "data": {
+          "payload": "IR code or raw timings",
+          "modulation_hz": "Carrier modulation frequency (Hz)"
+        }
+      },
+      "delete_command": {
+        "title": "Select device group",
+        "data": {
+          "device_id": "Device group"
+        }
+      },
+      "delete_command_select": {
+        "title": "Select command",
+        "data": {
+          "command_id": "Command"
+        }
+      },
+      "delete_command_confirm": {
+        "title": "Confirm deletion",
+        "data": {
+          "confirm": "Delete this command"
+        }
+      }
+    },
+    "error": {
+      "required": "This field is required.",
+      "invalid_id": "Use a lowercase English ID starting with a letter; only letters, digits, and underscores are allowed.",
+      "duplicate_id": "This ID is already in use.",
+      "invalid_command": "The signal data is invalid. Check its format and modulation frequency."
+    },
+    "abort": {
+      "no_devices": "Create a device group first.",
+      "no_commands": "Create a command first."
+    }
+  },
+  "entity": {
+    "remote": {
+      "remote": {
+        "name": "Remote"
+      }
+    }
+  },
+  "selector": {
+    "command_format": {
+      "options": {
+        "pronto": "Pronto hex",
+        "nec": "NEC address and command",
+        "raw_timings": "Signed raw timings",
+        "tuya_zosung": "Tuya/Zosung learned code (Base64)"
+      }
+    }
+  },
+  "exceptions": {
+    "emitter_unavailable": {"message": "Infrared emitter {entity_id} is unavailable."},
+    "device_required": {"message": "Select a device group in the device field."},
+    "device_not_found": {"message": "Device group {device} does not exist on this remote."},
+    "command_not_found": {"message": "Command {command} does not exist in device group {device}."},
+    "invalid_stored_command": {"message": "Stored command {command} is invalid: {error}"}
+  }
+}
