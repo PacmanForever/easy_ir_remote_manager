@@ -8,6 +8,7 @@ from custom_components.easy_ir_remote_manager.commands import (
     RawTimingCommand,
     build_ir_command,
     decode_tuya_zosung,
+    validate_command_record,
 )
 from custom_components.easy_ir_remote_manager.const import (
     FORMAT_PRONTO,
@@ -46,6 +47,25 @@ def test_decode_tuya_zosung_rejects_truncated_literal() -> None:
         decode_tuya_zosung(base64.b64encode(bytes([0x07, 0x01])).decode())
 
 
+@pytest.mark.parametrize(
+    ("payload", "message"),
+    [
+        ("not base64", "valid Base64"),
+        ("", "buffer is empty"),
+        (base64.b64encode(b"\x00\x01").decode(), "16-bit values"),
+        (base64.b64encode(b"\x00\x00").decode(), "zero duration"),
+        (base64.b64encode(b"\xe0").decode(), "match length is truncated"),
+        (base64.b64encode(b"\x20\x00").decode(), "before the output buffer"),
+    ],
+)
+def test_decode_tuya_zosung_rejects_invalid_buffers(
+    payload: str, message: str
+) -> None:
+    """Reject invalid compression blocks and invalid timing values."""
+    with pytest.raises(ValueError, match=message):
+        decode_tuya_zosung(payload)
+
+
 def test_build_raw_command_requires_alternating_signs() -> None:
     """Raw timings must start with a pulse and alternate pulse/space."""
     command = build_ir_command(FORMAT_RAW, "9000 -4500 560 -560", 38_000)
@@ -81,6 +101,40 @@ def test_build_pronto_command_rejects_unsupported_or_malformed_codes(
     """Reject Pronto formats that cannot be converted into a valid signal."""
     with pytest.raises(ValueError, match=message):
         build_ir_command(FORMAT_PRONTO, payload)
+
+
+def test_build_pronto_command_rejects_invalid_hex() -> None:
+    """Reject malformed Pronto words instead of accepting partial data."""
+    with pytest.raises(ValueError, match="hexadecimal words"):
+        build_ir_command(FORMAT_PRONTO, "0000 006D xyz")
+    with pytest.raises(ValueError, match="complete four-word header"):
+        build_ir_command(FORMAT_PRONTO, "0000")
+
+
+@pytest.mark.parametrize(
+    ("command_format", "payload", "modulation", "message"),
+    [
+        (FORMAT_RAW, " ", 38_000, "At least one raw timing"),
+        (FORMAT_RAW, "9000 nope", 38_000, "signed integer"),
+        (FORMAT_RAW, "9000 -560", 0, "greater than zero"),
+        (FORMAT_RAW, "9000 -560", "bad", "must be an integer"),
+        ("nec", "not-a-pair", None, "address:command"),
+        ("nec", "bad:0x10", None, "must be integers"),
+        ("unknown", "code", None, "Unsupported IR command format"),
+    ],
+)
+def test_build_ir_command_rejects_invalid_input(
+    command_format: str, payload: str, modulation: object, message: str
+) -> None:
+    """Reject malformed raw, NEC, and unsupported command formats."""
+    with pytest.raises(ValueError, match=message):
+        build_ir_command(command_format, payload, modulation)
+
+
+def test_validate_command_record_requires_expected_fields() -> None:
+    """Surface malformed persisted command records."""
+    with pytest.raises(KeyError):
+        validate_command_record({})
 
 
 def test_build_tuya_zosung_command_uses_known_carrier_default() -> None:
