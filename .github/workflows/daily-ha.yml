@@ -49,7 +49,6 @@ jobs:
     needs: daily_compatibility
     permissions:
       contents: write
-      pull-requests: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -63,10 +62,11 @@ jobs:
           TESTED_VERSION: ${{ needs.daily_compatibility.outputs.tested_version }}
         run: |
           python -c "import json, os; from pathlib import Path; Path('docs/home_assistant_compatibility.json').write_text(json.dumps({'tested_version': os.environ['TESTED_VERSION']}, indent=2) + '\\n')"
-      - uses: peter-evans/create-pull-request@v7
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          commit-message: "chore: update tested Home Assistant version"
-          branch: automation/tested-home-assistant-version
-          title: "chore: update tested Home Assistant version"
-          body: "Updates the Home Assistant version verified by the daily compatibility workflow."
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/home_assistant_compatibility.json
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git commit -m "chore: update tested Home Assistant version"
+          git push origin main
