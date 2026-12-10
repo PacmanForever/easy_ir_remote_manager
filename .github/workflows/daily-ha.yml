@@ -25,26 +25,7 @@ jobs:
       - name: Capture tested Home Assistant version
         id: home_assistant_version
         run: echo "version=$(python -c 'from importlib.metadata import version; print(version("homeassistant"))')" >> "$GITHUB_OUTPUT"
-      - name: Run component tests
-        run: |
-          python - <<'PY'
-          import importlib.util
-          import sys
-
-          if importlib.util.find_spec("httpx2"):
-              import httpx2
-
-              httpx2.alias_httpx()
-
-          import homeassistant.components.logger as logger
-
-          if not hasattr(logger, "_clear_logger_overwrites"):
-              logger._clear_logger_overwrites = lambda _hass: None
-
-          import pytest
-
-          sys.exit(pytest.main(["-q", "tests/component"]))
-          PY
+      - run: python -m pytest -q tests/component
 
   publish-tested-version:
     if: github.ref == 'refs/heads/main'
