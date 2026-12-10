@@ -38,12 +38,14 @@ Each command accepts one of these formats:
 
 | Format | Payload |
 | --- | --- |
-| Pronto hex | A Pronto Hex string, such as a `0000` learned code |
+| Pronto hex | A learned `0000` Pronto Hex string |
 | NEC | Address and command separated by a colon, e.g. `0x20:0x10` |
 | Raw timings | Signed microseconds, positive pulse then negative space, e.g. `9000 -4500 560 -560` |
 | Tuya/Zosung learned code | Base64 `key_code` from a Zosung-compatible device |
 
 Raw timings require a modulation frequency in hertz. The Tuya/Zosung format defaults to 38,000 Hz, matching Zigbee2MQTT's Zosung conversion; set the frequency explicitly when a different carrier is known. The Base64 code is decoded to signed timings and sent as a native Infrared command; it is not passed through as an opaque payload.
+
+Pronto Hex codes must use the learned `0000` format. Their carrier and timings are converted to native modulation frequency and signed microsecond timings; other Pronto types are rejected.
 
 ## Automations and scripts
 

@@ -9,7 +9,6 @@ from typing import Any
 
 from homeassistant.components.infrared import InfraredCommand
 from infrared_protocols.commands.nec import NECCommand
-from infrared_protocols.commands.pronto import ProntoCommand
 
 from .const import (
     DEFAULT_MODULATION_HZ,
@@ -126,6 +125,31 @@ def _parse_raw_timings(payload: str) -> list[int]:
     return timings
 
 
+def _parse_pronto(payload: str) -> RawTimingCommand:
+    """Convert a learned Pronto Hex code to signed raw timings."""
+    try:
+        words = [int(token, 16) for token in payload.split()]
+    except ValueError as err:
+        raise ValueError("Pronto Hex must contain hexadecimal words") from err
+    if len(words) < 4 or any(word < 0 or word > 0xFFFF for word in words):
+        raise ValueError("Pronto Hex must contain a complete four-word header")
+    if words[0] != 0:
+        raise ValueError("Only learned 0000 Pronto Hex codes are supported")
+    if words[1] == 0:
+        raise ValueError("Pronto Hex frequency divisor must be greater than zero")
+
+    pair_count = words[2] + words[3]
+    if pair_count == 0 or len(words) != 4 + pair_count * 2:
+        raise ValueError("Pronto Hex timing count does not match its header")
+
+    timebase_us = words[1] * 0.241246
+    timings = [
+        round(duration * timebase_us) * (1 if index % 2 == 0 else -1)
+        for index, duration in enumerate(words[4:])
+    ]
+    return RawTimingCommand(timings, round(1_000_000 / timebase_us))
+
+
 def build_ir_command(
     command_format: str,
     payload: str,
@@ -134,7 +158,7 @@ def build_ir_command(
     """Parse a stored command and return a native Home Assistant IR command."""
     payload = _strip_wrapping_quotes(payload)
     if command_format == FORMAT_PRONTO:
-        return ProntoCommand.from_pronto_hex(payload)
+        return _parse_pronto(payload)
     if command_format == FORMAT_NEC:
         parts = payload.split(":")
         if len(parts) != 2:

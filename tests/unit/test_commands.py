@@ -10,6 +10,7 @@ from custom_components.easy_ir_remote_manager.commands import (
     decode_tuya_zosung,
 )
 from custom_components.easy_ir_remote_manager.const import (
+    FORMAT_PRONTO,
     FORMAT_RAW,
     FORMAT_TUYA_ZOSUNG,
 )
@@ -55,6 +56,31 @@ def test_build_raw_command_requires_alternating_signs() -> None:
 
     with pytest.raises(ValueError, match="alternate positive pulse"):
         build_ir_command(FORMAT_RAW, "9000 4500", 38_000)
+
+
+def test_build_pronto_command_converts_learned_code_to_raw_timings() -> None:
+    """Convert Pronto's carrier cycles and durations to native IR timings."""
+    command = build_ir_command(FORMAT_PRONTO, "0000 006D 0001 0000 0010 0020")
+
+    assert isinstance(command, RawTimingCommand)
+    assert command.modulation == 38_028
+    assert command.get_raw_timings() == [264, -528]
+
+
+@pytest.mark.parametrize(
+    ("payload", "message"),
+    [
+        ("0100 006D 0001 0000 0010 0020", "Only learned 0000"),
+        ("0000 0000 0001 0000 0010 0020", "frequency divisor"),
+        ("0000 006D 0002 0000 0010 0020", "timing count"),
+    ],
+)
+def test_build_pronto_command_rejects_unsupported_or_malformed_codes(
+    payload: str, message: str
+) -> None:
+    """Reject Pronto formats that cannot be converted into a valid signal."""
+    with pytest.raises(ValueError, match=message):
+        build_ir_command(FORMAT_PRONTO, payload)
 
 
 def test_build_tuya_zosung_command_uses_known_carrier_default() -> None:
