@@ -1,5 +1,10 @@
 # Easy IR Remote Manager changelog
 
+## 0.2.1
+
+- Select from available Remote Home Assistant proxy actions and clarify remote emitter setup.
+- Classify the integration as a device and prefix configured remotes with "Control IR".
+
 ## 0.2.0
 
 - Add an optional Remote Home Assistant proxy transport while preserving local remotes.

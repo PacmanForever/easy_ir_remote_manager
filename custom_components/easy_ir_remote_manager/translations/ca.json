@@ -19,12 +19,12 @@
       "local": {"title": "Emissor local", "description": "Selecciona un emissor d'infrarojos configurat en aquest Home Assistant.", "data": {"name": "Nom del comandament", "emitter_entity_id": "Emissor d'infrarojos"}},
       "rha": {
         "title": "Emissor remot via Remote Home Assistant",
-        "description": "1. Instal·la aquesta integració als dos Home Assistant i configura un comandament local a la instància que té l'emissor.\n\n2. En aquesta instància, torna a carregar la connexió de Remote Home Assistant per actualitzar els serveis remots. Permet l'entitat infrared, selecciona easy_ir_remote_manager.send_infrared entre els serveis remots, defineix un prefix com ara remote_ i desa els canvis.\n\n3. Continua per seleccionar l'emissor replicat i indicar-ne l'ID original i l'acció proxy. Es farà servir la connexió existent de Remote Home Assistant."
+        "description": "1. Instal·la aquesta integració als dos Home Assistant i configura un comandament local a la instància amb l'emissor.\n\n2. A la instància del catàleg (HA2), permet l'entitat infrared. Si easy_ir_remote_manager.send_infrared no apareix entre els serveis remots, recarrega-hi la integració Remote Home Assistant per actualitzar la llista. Permet aquesta acció entre els serveis remots. Remote Home Assistant aplica a tots els serveis reenviats el prefix configurat per a la connexió. Per exemple, amb el prefix remote_, l'acció proxy és easy_ir_remote_manager.remote_send_infrared.\n\n3. Selecciona l'emissor replicat i introdueix l'ID original de HA1 i el nom complet de l'acció proxy."
       },
       "rha_details": {
         "title": "Selecciona l'emissor remot",
-        "description": "Fes servir l'ID original de l'emissor a l'altra instància, sense el prefix de Remote Home Assistant. Introdueix el nom complet de l'acció proxy, per exemple easy_ir_remote_manager.remote_send_infrared.",
-        "data": {"name": "Nom del comandament", "emitter_entity_id": "Emissor replicat", "remote_emitter_entity_id": "ID de l'emissor a l'altra instància", "proxy_action": "Acció proxy"}
+        "description": "Introdueix l'entity_id de l'emissor exactament tal com apareix a HA1, la instància connectada a l'emissor físic, per exemple infrared.broadlink_living_room. No facis servir l'entity_id replicat que es mostra a HA2. Selecciona l'acció proxy prefixada disponible, per exemple easy_ir_remote_manager.remote_send_infrared.",
+        "data": {"name": "Nom del comandament", "emitter_entity_id": "Emissor replicat", "remote_emitter_entity_id": "ID original de l'emissor a HA1", "proxy_action": "Acció proxy disponible"}
       },
       "catalog": {"title": "Configura el catàleg", "description": "Afegeix dispositius i ordres ara, o finalitza i afegeix-los més tard a les opcions de la integració.", "menu_options": {"initial_device": "Afegeix un dispositiu", "initial_command": "Afegeix una ordre", "finish": "Finalitza"}},
       "initial_device": {"title": "Afegeix un dispositiu", "data": {"name": "Nom del dispositiu"}},
@@ -49,7 +49,7 @@
       },
       "edit_remote": {
         "title": "Edita el comandament",
-        "data": {"name": "Nom del comandament", "emitter_entity_id": "Emissor d'infrarojos", "remote_emitter_entity_id": "ID de l'emissor a l'altra instància", "proxy_action": "Acció proxy"}
+        "data": {"name": "Nom del comandament", "emitter_entity_id": "Emissor d'infrarojos", "remote_emitter_entity_id": "ID original de l'emissor a HA1", "proxy_action": "Acció proxy disponible"}
       },
       "add_device": {
         "title": "Afegeix un dispositiu",

@@ -25,6 +25,10 @@ from custom_components.easy_ir_remote_manager.const import (
     DOMAIN,
     FORMAT_RAW,
 )
+from custom_components.easy_ir_remote_manager.config_flow import (
+    _proxy_action_selector,
+    _valid_proxy,
+)
 
 EMITTER = "infrared.living_room"
 REMOTE_DATA = {
@@ -100,6 +104,7 @@ async def test_user_flow_creates_catalog_without_manual_ids(hass) -> None:
             flow_id, {"next_step_id": "finish"}
         )
     assert result["type"] == "create_entry"
+    assert result["title"] == "Control IR · Living room"
     assert CONF_ENTITY_KEY not in result["data"]
     assert result["options"][CONF_DEVICES]["television"][CONF_COMMANDS]["power"][
         CONF_PAYLOAD
@@ -128,12 +133,12 @@ async def test_remote_flow_validates_emitter_and_proxy(hass) -> None:
     values = {
         CONF_NAME: "Remote",
         CONF_EMITTER_ENTITY_ID: "infrared.mirrored",
-        CONF_REMOTE_EMITTER_ENTITY_ID: "infrared.original",
-        CONF_PROXY_ACTION: f"{DOMAIN}.missing_send_infrared",
+        CONF_REMOTE_EMITTER_ENTITY_ID: "invalid",
+        CONF_PROXY_ACTION: f"{DOMAIN}.other_send_infrared",
     }
     result = await hass.config_entries.flow.async_configure(flow_id, values)
-    assert result["errors"][CONF_PROXY_ACTION] == "invalid_proxy"
-    values[CONF_PROXY_ACTION] = f"{DOMAIN}.other_send_infrared"
+    assert result["errors"][CONF_REMOTE_EMITTER_ENTITY_ID] == "invalid_emitter"
+    values[CONF_REMOTE_EMITTER_ENTITY_ID] = "infrared.original"
     result = await hass.config_entries.flow.async_configure(flow_id, values)
     assert result["step_id"] == "catalog"
     result = await hass.config_entries.flow.async_configure(
@@ -143,6 +148,19 @@ async def test_remote_flow_validates_emitter_and_proxy(hass) -> None:
     assert result["data"][CONF_PROXY_ACTION] == "other_send_infrared"
     assert result["data"][CONF_REMOTE_EMITTER_ENTITY_ID] == "infrared.original"
     assert result["options"][CONF_DEVICES] == {}
+
+
+def test_proxy_action_selector_lists_available_prefixed_actions(hass) -> None:
+    """Offer configured proxy actions, not the unprefixed local action."""
+    hass.services.async_register(DOMAIN, "send_infrared", lambda call: None)
+    hass.services.async_register(DOMAIN, "remote_send_infrared", lambda call: None)
+
+    action_selector = _proxy_action_selector(hass)
+
+    assert action_selector.config["options"] == [
+        f"{DOMAIN}.remote_send_infrared"
+    ]
+    assert not _valid_proxy(hass, f"{DOMAIN}.send_infrared")
 
 
 async def test_remote_options_update_proxy_and_original_emitter(hass) -> None:
@@ -168,15 +186,11 @@ async def test_remote_options_update_proxy_and_original_emitter(hass) -> None:
         CONF_NAME: "Remote",
         CONF_EMITTER_ENTITY_ID: "infrared.mirrored",
         CONF_REMOTE_EMITTER_ENTITY_ID: "bad",
-        CONF_PROXY_ACTION: f"{DOMAIN}.missing_send_infrared",
+        CONF_PROXY_ACTION: f"{DOMAIN}.new_send_infrared",
     }
     result = await hass.config_entries.options.async_configure(flow_id, values)
-    assert result["errors"] == {
-        CONF_REMOTE_EMITTER_ENTITY_ID: "invalid_emitter",
-        CONF_PROXY_ACTION: "invalid_proxy",
-    }
+    assert result["errors"] == {CONF_REMOTE_EMITTER_ENTITY_ID: "invalid_emitter"}
     values[CONF_REMOTE_EMITTER_ENTITY_ID] = "infrared.new"
-    values[CONF_PROXY_ACTION] = f"{DOMAIN}.new_send_infrared"
     await hass.config_entries.options.async_configure(flow_id, values)
     assert entry.options[CONF_REMOTE_EMITTER_ENTITY_ID] == "infrared.new"
     assert entry.options[CONF_PROXY_ACTION] == "new_send_infrared"

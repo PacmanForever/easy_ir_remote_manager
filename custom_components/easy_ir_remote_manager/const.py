@@ -21,6 +21,8 @@ CONF_CONNECTION_TYPE: Final = "connection_type"
 CONF_REMOTE_EMITTER_ENTITY_ID: Final = "remote_emitter_entity_id"
 CONF_PROXY_ACTION: Final = "proxy_action"
 
+ENTRY_TITLE_PREFIX: Final = "Control IR"
+
 CONNECTION_LOCAL: Final = "local"
 CONNECTION_RHA: Final = "rha"
 SERVICE_SEND_INFRARED: Final = "send_infrared"

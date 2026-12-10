@@ -32,6 +32,7 @@ from .const import (
     CONNECTION_RHA,
     DEFAULT_MODULATION_HZ,
     DOMAIN,
+    ENTRY_TITLE_PREFIX,
     SERVICE_SEND_INFRARED,
 )
 
@@ -102,6 +103,29 @@ def _valid_proxy(hass, action: str) -> bool:
         and action.endswith(SERVICE_SEND_INFRARED)
         and action != f"{prefix}{SERVICE_SEND_INFRARED}"
         and hass.services.has_service(DOMAIN, action.removeprefix(prefix))
+    )
+
+
+def _proxy_action_selector(hass, current_action: str | None = None):
+    """Select an available prefixed proxy action."""
+    prefix = f"{DOMAIN}."
+    actions = sorted(
+        f"{prefix}{service}"
+        for service in hass.services.async_services().get(DOMAIN, {})
+        if _valid_proxy(hass, f"{prefix}{service}")
+    )
+    if current_action is not None:
+        current = f"{prefix}{current_action}"
+        if current not in actions:
+            actions.append(current)
+            actions.sort()
+    if not actions:
+        return selector.TextSelector()
+    return selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=actions,
+            mode=selector.SelectSelectorMode.DROPDOWN,
+        )
     )
 
 
@@ -240,7 +264,7 @@ class EasyIRRemoteManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     vol.Required(CONF_NAME): selector.TextSelector(),
                     vol.Required(CONF_EMITTER_ENTITY_ID): _entity_selector(emitters),
                     vol.Required(CONF_REMOTE_EMITTER_ENTITY_ID): selector.TextSelector(),
-                    vol.Required(CONF_PROXY_ACTION): selector.TextSelector(),
+                    vol.Required(CONF_PROXY_ACTION): _proxy_action_selector(self.hass),
                 }
             ),
             errors=errors,
@@ -340,7 +364,7 @@ class EasyIRRemoteManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_finish(self, user_input=None) -> config_entries.FlowResult:
         """Create the remote and its initial catalog."""
         return self.async_create_entry(
-            title=self._data[CONF_NAME],
+            title=f"{ENTRY_TITLE_PREFIX} · {self._data[CONF_NAME]}",
             data=self._data,
             options={CONF_DEVICES: self._devices},
         )
@@ -448,7 +472,12 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
                         CONF_PROXY_ACTION, self.config_entry.data[CONF_PROXY_ACTION]
                     ),
                 )
-            ] = selector.TextSelector()
+            ] = _proxy_action_selector(
+                self.hass,
+                self.config_entry.options.get(
+                    CONF_PROXY_ACTION, self.config_entry.data[CONF_PROXY_ACTION]
+                ),
+            )
         return self.async_show_form(
             step_id="edit_remote",
             data_schema=vol.Schema(fields),

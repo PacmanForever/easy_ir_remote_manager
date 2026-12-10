@@ -10,19 +10,25 @@ from custom_components.easy_ir_remote_manager import (
     async_setup_entry,
     async_unload_entry,
 )
-from custom_components.easy_ir_remote_manager.const import DOMAIN, PLATFORMS
+from custom_components.easy_ir_remote_manager.const import CONF_NAME, DOMAIN, PLATFORMS
 from homeassistant.exceptions import HomeAssistantError
 import pytest
 
 
 async def test_setup_update_and_unload_entry(hass) -> None:
     """Forward platform setup, reload on updates, and unload cleanly."""
-    entry = MockConfigEntry(domain=DOMAIN, title="Living room", data={})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Living room",
+        data={CONF_NAME: "Living room"},
+        options={CONF_NAME: "Den"},
+    )
     entry.add_to_hass(hass)
     with patch.object(
         hass.config_entries, "async_forward_entry_setups", new_callable=AsyncMock
     ) as setup:
         assert await async_setup_entry(hass, entry)
+    assert entry.title == "Control IR · Den"
     setup.assert_awaited_once_with(entry, PLATFORMS)
 
     with patch.object(

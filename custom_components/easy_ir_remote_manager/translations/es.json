@@ -19,12 +19,12 @@
       "local": {"title": "Emisor local", "description": "Selecciona un emisor infrarrojo configurado en este Home Assistant.", "data": {"name": "Nombre del mando", "emitter_entity_id": "Emisor infrarrojo"}},
       "rha": {
         "title": "Emisor remoto mediante Remote Home Assistant",
-        "description": "1. Instala esta integración en ambos Home Assistant y configura un mando local en la instancia que tiene el emisor.\n\n2. En esta instancia, recarga la conexión de Remote Home Assistant para actualizar los servicios remotos. Permite la entidad infrared, selecciona easy_ir_remote_manager.send_infrared entre los servicios remotos, define un prefijo como remote_ y guarda los cambios.\n\n3. Continúa para seleccionar el emisor replicado e indicar su ID original y la acción proxy. Se usará la conexión existente de Remote Home Assistant."
+        "description": "1. Instala esta integración en ambos Home Assistant y configura un mando local en la instancia con el emisor.\n\n2. En la instancia del catálogo (HA2), permite la entidad infrared. Si easy_ir_remote_manager.send_infrared no aparece entre los servicios remotos, recarga allí la integración Remote Home Assistant para actualizar la lista. Permite esa acción entre los servicios remotos. Remote Home Assistant aplica a todos los servicios reenviados el prefijo configurado para la conexión. Por ejemplo, con el prefijo remote_, la acción proxy es easy_ir_remote_manager.remote_send_infrared.\n\n3. Selecciona el emisor replicado e introduce el ID original de HA1 y el nombre completo de la acción proxy."
       },
       "rha_details": {
         "title": "Seleccionar emisor remoto",
-        "description": "Usa el ID original del emisor en la otra instancia, sin el prefijo de Remote Home Assistant. Introduce el nombre completo de la acción proxy, por ejemplo easy_ir_remote_manager.remote_send_infrared.",
-        "data": {"name": "Nombre del mando", "emitter_entity_id": "Emisor replicado", "remote_emitter_entity_id": "ID del emisor en la otra instancia", "proxy_action": "Acción proxy"}
+        "description": "Introduce el entity_id del emisor exactamente como aparece en HA1, la instancia conectada al emisor físico, por ejemplo infrared.broadlink_living_room. No uses el entity_id replicado que se muestra en HA2. Selecciona la acción proxy con prefijo disponible, por ejemplo easy_ir_remote_manager.remote_send_infrared.",
+        "data": {"name": "Nombre del mando", "emitter_entity_id": "Emisor replicado", "remote_emitter_entity_id": "ID original del emisor en HA1", "proxy_action": "Acción proxy disponible"}
       },
       "catalog": {"title": "Configurar el catálogo", "description": "Añade dispositivos y comandos ahora, o finaliza y añádelos después en las opciones de la integración.", "menu_options": {"initial_device": "Añadir dispositivo", "initial_command": "Añadir comando", "finish": "Finalizar"}},
       "initial_device": {"title": "Añadir dispositivo", "data": {"name": "Nombre del dispositivo"}},
@@ -49,7 +49,7 @@
       },
       "edit_remote": {
         "title": "Editar mando",
-        "data": {"name": "Nombre del mando", "emitter_entity_id": "Emisor infrarrojo", "remote_emitter_entity_id": "ID del emisor en la otra instancia", "proxy_action": "Acción proxy"}
+        "data": {"name": "Nombre del mando", "emitter_entity_id": "Emisor infrarrojo", "remote_emitter_entity_id": "ID original del emisor en HA1", "proxy_action": "Acción proxy disponible"}
       },
       "add_device": {
         "title": "Añadir dispositivo",

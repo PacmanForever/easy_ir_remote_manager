@@ -23,12 +23,12 @@
       },
       "rha": {
         "title": "Remote emitter via Remote Home Assistant",
-        "description": "1. Install this integration on both instances and configure a local remote on the instance with the emitter.\n\n2. On this instance, reload the Remote Home Assistant connection to refresh its remote services. Allow the infrared entity, select easy_ir_remote_manager.send_infrared under remote services, set a service prefix such as remote_, and save.\n\n3. Continue to select the mirrored emitter and enter its original entity ID and proxy action. The existing Remote Home Assistant connection is used."
+        "description": "1. Install this integration on both instances and configure a local remote on the instance with the emitter.\n\n2. On the catalog instance (HA2), allow the infrared entity. If easy_ir_remote_manager.send_infrared is missing from remote services, reload the Remote Home Assistant integration on HA2 to refresh the list. Allow that action under remote services. Remote Home Assistant applies the connection's configured service prefix to all forwarded services. For example, with the prefix remote_, the proxy action is easy_ir_remote_manager.remote_send_infrared.\n\n3. Select the mirrored emitter and enter its original entity ID from HA1, plus the full proxy action name."
       },
       "rha_details": {
         "title": "Select the remote emitter",
-        "description": "Use the emitter's original entity ID from the other instance, before any Remote Home Assistant prefix. Enter the full proxy action name, for example easy_ir_remote_manager.remote_send_infrared.",
-        "data": {"name": "Remote name", "emitter_entity_id": "Mirrored emitter", "remote_emitter_entity_id": "Emitter entity ID on the other instance", "proxy_action": "Proxy action"}
+        "description": "Enter the emitter entity ID exactly as shown on HA1, the instance connected to the physical emitter, for example infrared.broadlink_living_room. Do not use the mirrored entity ID shown on HA2. Select the available prefixed proxy action, for example easy_ir_remote_manager.remote_send_infrared.",
+        "data": {"name": "Remote name", "emitter_entity_id": "Mirrored emitter", "remote_emitter_entity_id": "Original emitter entity ID on HA1", "proxy_action": "Available proxy action"}
       },
       "catalog": {
         "title": "Set up the catalog",
@@ -60,8 +60,8 @@
         "data": {
           "name": "Remote name",
           "emitter_entity_id": "Infrared emitter",
-          "remote_emitter_entity_id": "Emitter entity ID on the other instance",
-          "proxy_action": "Proxy action"
+          "remote_emitter_entity_id": "Original emitter entity ID on HA1",
+          "proxy_action": "Available proxy action"
         }
       },
       "add_device": {

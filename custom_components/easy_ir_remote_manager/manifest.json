@@ -6,9 +6,9 @@
   "config_flow": true,
   "dependencies": ["infrared"],
   "documentation": "https://github.com/PacmanForever/easy_ir_remote_manager",
-  "integration_type": "helper",
+  "integration_type": "device",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/PacmanForever/easy_ir_remote_manager/issues",
   "requirements": [],
-  "version": "0.2.0"
+  "version": "0.2.1"
 }
