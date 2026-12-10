@@ -8,12 +8,6 @@ from homeassistant.core import HomeAssistant
 from .const import DOMAIN, PLATFORMS
 
 
-async def async_setup(hass: HomeAssistant, _config: dict) -> bool:
-    """Set up the integration from YAML (not supported)."""
-    hass.data.setdefault(DOMAIN, {})
-    return True
-
-
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up a configured infrared remote."""
     hass.data.setdefault(DOMAIN, {})
