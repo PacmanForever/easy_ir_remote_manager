@@ -30,7 +30,7 @@ Cap format es pot transmetre com a codi opac a través de l'API Infrared: els fo
 
 ## Compatibilitat i arquitectura
 
-- Versió mínima de Home Assistant: 2026.6.0, subjecte a verificació de l'API Infrared requerida. Aquesta versió requereix Python 3.14.2 o superior per executar les proves.
+- Versió mínima de Home Assistant: 2026.6.0, subjecte a verificació de l'API Infrared requerida. Aquesta versió requereix Python 3.14.2 o superior; CI executa el patch estable més recent de Python 3.14.
 - Abans de configurar Easy IR Remote Manager, cal afegir el dispositiu IR a Home Assistant amb una integració compatible que creï una entitat emissora `infrared.*`. La integració Infrared és una capa de construcció i no es configura directament com si fos un dispositiu.
 - La plataforma `remote` és la interfície pública per a automatitzacions i altres integracions.
 - La transmissió delega a `InfraredEmitterConsumerEntity` i a l'API nativa de Home Assistant.

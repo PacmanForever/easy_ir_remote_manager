@@ -65,4 +65,4 @@ Commands can also be deleted through `remote.delete_command`, using the same `de
 
 ## CI and tests
 
-GitHub Actions uses Python 3.14.2, required by the minimum Home Assistant version tested, and installs the dependencies in `requirements-test.txt`. Unit and component tests run in separate jobs; their combined coverage requirement is 95%. HACS and Hassfest have independent validation workflows, and a daily workflow tests against the latest Home Assistant release. No local virtual environment is committed or required for CI.
+GitHub Actions uses the latest Python 3.14 patch release; Home Assistant 2026.6.0 requires Python 3.14.2 or newer. It installs the dependencies in `requirements-test.txt`. Unit and component tests run in separate jobs; their combined coverage requirement is 95%. HACS and Hassfest have independent validation workflows, and a daily workflow tests against the latest Home Assistant release. No local virtual environment is committed or required for CI.
