@@ -21,11 +21,28 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-test.txt
       - run: pip install -r requirements-test.txt
+      - run: pip install --upgrade pytest-homeassistant-custom-component
       - run: pip install --upgrade homeassistant infrared-protocols
       - name: Capture tested Home Assistant version
         id: home_assistant_version
         run: echo "version=$(python -c 'from importlib.metadata import version; print(version("homeassistant"))')" >> "$GITHUB_OUTPUT"
-      - run: python -m pytest -q tests/component
+      - name: Run component tests
+        run: |
+          python - <<'PY'
+          import homeassistant.components.logger as logger
+
+          if not hasattr(logger, "_clear_logger_overwrites"):
+              def _clear_logger_overwrites(_hass):
+                  raise RuntimeError(
+                      "The test plugin used a removed Home Assistant logger API"
+                  )
+
+              logger._clear_logger_overwrites = _clear_logger_overwrites
+
+          import pytest
+
+          raise SystemExit(pytest.main(["-q", "tests/component"]))
+          PY
 
   publish-tested-version:
     if: github.ref == 'refs/heads/main'
