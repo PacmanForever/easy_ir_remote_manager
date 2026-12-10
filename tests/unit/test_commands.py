@@ -53,7 +53,7 @@ def test_decode_tuya_zosung_rejects_truncated_literal() -> None:
         ("not base64", "valid Base64"),
         ("", "buffer is empty"),
         (base64.b64encode(b"\x00\x01").decode(), "16-bit values"),
-        (base64.b64encode(b"\x00\x00").decode(), "zero duration"),
+        (base64.b64encode(b"\x01\x00\x00").decode(), "zero duration"),
         (base64.b64encode(b"\xe0").decode(), "match length is truncated"),
         (base64.b64encode(b"\x20\x00").decode(), "before the output buffer"),
     ],

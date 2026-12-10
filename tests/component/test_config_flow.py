@@ -3,6 +3,7 @@
 from unittest.mock import patch
 
 from homeassistant.config_entries import SOURCE_USER
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.easy_ir_remote_manager.const import (
@@ -26,6 +27,11 @@ REMOTE_DATA = {
     CONF_ENTITY_KEY: "living_room",
     CONF_EMITTER_ENTITY_ID: EMITTER,
 }
+
+
+@pytest.fixture(autouse=True)
+def enable_custom_integrations_fixture(enable_custom_integrations):
+    """Allow Home Assistant to load this custom integration's config flow."""
 
 
 async def test_user_flow_requires_emitter_and_valid_unique_english_id(hass) -> None:
