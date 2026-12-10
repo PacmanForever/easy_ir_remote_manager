@@ -63,8 +63,8 @@ def test_build_pronto_command_converts_learned_code_to_raw_timings() -> None:
     command = build_ir_command(FORMAT_PRONTO, "0000 006D 0001 0000 0010 0020")
 
     assert isinstance(command, RawTimingCommand)
-    assert command.modulation == 38_028
-    assert command.get_raw_timings() == [264, -528]
+    assert command.modulation == 38_029
+    assert command.get_raw_timings() == [421, -841]
 
 
 @pytest.mark.parametrize(
