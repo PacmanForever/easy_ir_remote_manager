@@ -1,24 +1,44 @@
 {
   "config": {
+    "initiate_flow": {"user": "Add remote"},
     "abort": {
-      "no_emitters": "No infrared emitters are available. First set up a compatible IR device in Home Assistant; its device integration must provide an infrared.* emitter entity."
+      "no_emitters": "No local infrared emitters are available. First set up a compatible IR device in Home Assistant.",
+      "no_remote_emitters": "No remote infrared emitters are available. In Remote Home Assistant, allow the infrared domain and check that the remote instance is connected."
     },
     "error": {
       "required": "This field is required.",
-      "invalid_id": "Use a lowercase English ID starting with a letter; only letters, digits, and underscores are allowed.",
-      "duplicate_id": "This ID is already in use.",
-      "invalid_emitter": "Select an available Infrared emitter."
+      "invalid_emitter": "Select or enter a valid Infrared emitter.",
+      "invalid_proxy": "Enter an available Easy IR Remote Manager proxy action configured in Remote Home Assistant.",
+      "invalid_command": "The signal data is invalid. Check its format and frequency."
     },
     "step": {
       "user": {
         "title": "Create a remote",
-        "description": "First configure a compatible IR device in Home Assistant. Its integration usually creates an infrared.* emitter entity. Select that existing entity here; the Infrared building block is not added as a device by itself. The same emitter can be used by multiple remotes.",
-        "data": {
-          "name": "Remote name",
-          "entity_key": "English entity ID",
-          "emitter_entity_id": "Infrared emitter"
-        }
-      }
+        "menu_options": {"local": "Local emitter", "rha": "Remote emitter via Remote Home Assistant"}
+      },
+      "local": {
+        "title": "Local emitter",
+        "description": "Select an infrared emitter configured on this Home Assistant instance.",
+        "data": {"name": "Remote name", "emitter_entity_id": "Infrared emitter"}
+      },
+      "rha": {
+        "title": "Remote emitter via Remote Home Assistant",
+        "description": "1. Install this integration on both instances and configure a local remote on the instance with the emitter.\n\n2. On this instance, reload the Remote Home Assistant connection to refresh its remote services. Allow the infrared entity, select easy_ir_remote_manager.send_infrared under remote services, set a service prefix such as remote_, and save.\n\n3. Continue to select the mirrored emitter and enter its original entity ID and proxy action. The existing Remote Home Assistant connection is used."
+      },
+      "rha_details": {
+        "title": "Select the remote emitter",
+        "description": "Use the emitter's original entity ID from the other instance, before any Remote Home Assistant prefix. Enter the full proxy action name, for example easy_ir_remote_manager.remote_send_infrared.",
+        "data": {"name": "Remote name", "emitter_entity_id": "Mirrored emitter", "remote_emitter_entity_id": "Emitter entity ID on the other instance", "proxy_action": "Proxy action"}
+      },
+      "catalog": {
+        "title": "Set up the catalog",
+        "description": "Add devices and commands now, or finish and add them later in the integration options.",
+        "menu_options": {"initial_device": "Add device", "initial_command": "Add command", "finish": "Finish"}
+      },
+      "initial_device": {"title": "Add device", "data": {"name": "Device name"}},
+      "initial_command": {"title": "Select device", "data": {"device_id": "Device"}},
+      "initial_command_details": {"title": "Command details", "data": {"name": "Command name", "format": "Signal format"}},
+      "initial_payload": {"title": "Signal data", "description": "Enter the signal data. Validation detail: {validation_error}", "data": {"payload": "IR code or raw timings", "modulation_hz": "Modulation frequency (Hz)"}}
     }
   },
   "options": {
@@ -27,9 +47,9 @@
         "title": "Manage remote",
         "menu_options": {
           "edit_remote": "Edit remote",
-          "add_device": "Add device group",
-          "edit_device": "Rename device group",
-          "delete_device": "Delete device group",
+          "add_device": "Add device",
+          "edit_device": "Rename device",
+          "delete_device": "Delete device",
           "add_command": "Add command",
           "edit_command": "Edit command",
           "delete_command": "Delete command"
@@ -39,45 +59,46 @@
         "title": "Edit remote",
         "data": {
           "name": "Remote name",
-          "emitter_entity_id": "Infrared emitter"
+          "emitter_entity_id": "Infrared emitter",
+          "remote_emitter_entity_id": "Emitter entity ID on the other instance",
+          "proxy_action": "Proxy action"
         }
       },
       "add_device": {
-        "title": "Add device group",
+        "title": "Add device",
         "data": {
-          "device_id": "English device ID",
           "name": "Device name"
         }
       },
       "edit_device": {
-        "title": "Select device group",
+        "title": "Select device",
         "data": {
-          "device_id": "Device group"
+          "device_id": "Device"
         }
       },
       "edit_device_name": {
-        "title": "Rename device group",
+        "title": "Rename device",
         "data": {
           "name": "Device name"
         }
       },
       "delete_device": {
-        "title": "Select device group",
+        "title": "Select device",
         "data": {
-          "device_id": "Device group"
+          "device_id": "Device"
         }
       },
       "delete_device_confirm": {
         "title": "Confirm deletion",
-        "description": "Deleting this group also deletes all its commands.",
+        "description": "Deleting this device also deletes all its commands.",
         "data": {
-          "confirm": "Delete this device group and its commands"
+          "confirm": "Delete this device and its commands"
         }
       },
       "add_command": {
-        "title": "Select device group",
+        "title": "Select device",
         "data": {
-          "device_id": "Device group"
+          "device_id": "Device"
         }
       },
       "add_command_details": {
@@ -89,9 +110,9 @@
         }
       },
       "edit_command": {
-        "title": "Select device group",
+        "title": "Select device",
         "data": {
-          "device_id": "Device group"
+          "device_id": "Device"
         }
       },
       "edit_command_select": {
@@ -116,9 +137,9 @@
         }
       },
       "delete_command": {
-        "title": "Select device group",
+        "title": "Select device",
         "data": {
-          "device_id": "Device group"
+          "device_id": "Device"
         }
       },
       "delete_command_select": {
@@ -136,19 +157,29 @@
     },
     "error": {
       "required": "This field is required.",
-      "invalid_id": "Use a lowercase English ID starting with a letter; only letters, digits, and underscores are allowed.",
-      "duplicate_id": "This ID is already in use.",
+      "invalid_emitter": "Select or enter a valid Infrared emitter.",
+      "invalid_proxy": "Enter an available Easy IR Remote Manager proxy action configured in Remote Home Assistant.",
       "invalid_command": "The signal data is invalid. Check its format and modulation frequency."
     },
     "abort": {
-      "no_devices": "Create a device group first.",
+      "no_devices": "Add a device first.",
       "no_commands": "Create a command first."
+    }
+  },
+  "services": {
+    "send_infrared": {
+      "name": "Send infrared signal",
+      "description": "Send a validated command through a local infrared emitter.",
+      "fields": {
+        "remote_emitter_entity_id": {"name": "Emitter", "description": "Entity ID of the local infrared emitter."},
+        "command": {"name": "Command", "description": "Stored command record."}
+      }
     }
   },
   "entity": {
     "remote": {
       "remote": {
-        "name": "Remote"
+        "name": "Remote control"
       }
     }
   },
@@ -167,13 +198,13 @@
       "message": "Infrared emitter {entity_id} is unavailable."
     },
     "device_required": {
-      "message": "Select a device group in the device field."
+      "message": "Select a device in the device field."
     },
     "device_not_found": {
-      "message": "Device group {device} does not exist on this remote."
+      "message": "Device {device} does not exist on this remote."
     },
     "command_not_found": {
-      "message": "Command {command} does not exist in device group {device}."
+      "message": "Command {command} does not exist on device {device}."
     },
     "invalid_stored_command": {
       "message": "Stored command {command} is invalid: {error}"

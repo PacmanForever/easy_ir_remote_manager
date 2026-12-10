@@ -4,10 +4,14 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.service import _load_services_file
+from homeassistant.loader import async_get_integration
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.easy_ir_remote_manager.const import (
     CONF_COMMANDS,
+    CONF_CONNECTION_TYPE,
     CONF_DEVICES,
     CONF_EMITTER_ENTITY_ID,
     CONF_ENTITY_KEY,
@@ -15,6 +19,9 @@ from custom_components.easy_ir_remote_manager.const import (
     CONF_MODULATION_HZ,
     CONF_NAME,
     CONF_PAYLOAD,
+    CONF_PROXY_ACTION,
+    CONF_REMOTE_EMITTER_ENTITY_ID,
+    CONNECTION_RHA,
     DOMAIN,
     FORMAT_RAW,
 )
@@ -86,6 +93,95 @@ async def test_remote_uses_native_infrared_consumer_api(hass, entry) -> None:
 
     send.assert_awaited_once()
     assert send.await_args.args[1] == "infrared.living_room"
+
+
+async def test_remote_sends_command_through_proxy_and_propagates_errors(hass, entry) -> None:
+    """Use the remote emitter ID and surface transmission errors."""
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **entry.data,
+            CONF_CONNECTION_TYPE: CONNECTION_RHA,
+            CONF_PROXY_ACTION: "source_send_infrared",
+            CONF_REMOTE_EMITTER_ENTITY_ID: "infrared.source",
+        },
+    )
+    remote = EasyIRRemoteManagerRemote(entry)
+    remote.hass = hass
+    proxy = AsyncMock()
+    hass.services.async_register(DOMAIN, "source_send_infrared", proxy)
+    await remote.async_send_command(command=["power"], device="television")
+    call = proxy.await_args.args[0]
+    assert call.data[CONF_REMOTE_EMITTER_ENTITY_ID] == "infrared.source"
+    assert call.data["command"][CONF_PAYLOAD] == "9000 -4500 560 -560"
+    proxy.side_effect = HomeAssistantError("Disconnected")
+    with pytest.raises(HomeAssistantError, match="Disconnected"):
+        await remote.async_send_command(command=["power"], device="television")
+
+
+async def test_proxy_forwards_to_native_infrared_action(hass, entry) -> None:
+    """Run the full catalog-to-bridge path through HA actions."""
+    from custom_components.easy_ir_remote_manager import async_setup
+
+    await async_setup(hass, {})
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **entry.data,
+            CONF_CONNECTION_TYPE: CONNECTION_RHA,
+            CONF_PROXY_ACTION: "source_send_infrared",
+            CONF_REMOTE_EMITTER_ENTITY_ID: "infrared.source",
+        },
+    )
+
+    async def proxy(call):
+        await hass.services.async_call(
+            DOMAIN, "send_infrared", call.data.copy(), blocking=True
+        )
+
+    hass.services.async_register(DOMAIN, "source_send_infrared", proxy)
+    remote = EasyIRRemoteManagerRemote(entry)
+    remote.hass = hass
+    with patch(
+        "custom_components.easy_ir_remote_manager.infrared.async_send_command",
+        new_callable=AsyncMock,
+    ) as send:
+        await remote.async_send_command(command=["power"], device="television")
+        assert send.await_args.args[1] == "infrared.source"
+        assert send.await_args.args[2].get_raw_timings() == [9000, -4500, 560, -560]
+
+
+async def test_catalog_attributes_show_stable_keys(hass, entry) -> None:
+    """Expose the keys required to call remote actions."""
+    remote = EasyIRRemoteManagerRemote(entry)
+    assert remote.extra_state_attributes["catalog"] == {
+        "television": {
+            "name": "Television",
+            "commands": {"power": "Power"},
+        }
+    }
+
+
+async def test_home_assistant_generates_entity_id_for_new_remote(
+    hass, enable_custom_integrations
+) -> None:
+    """New remotes get a name-based entity ID without a configuration key."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Living room",
+        data={CONF_NAME: "Living room", CONF_EMITTER_ENTITY_ID: "infrared.living_room"},
+        options={CONF_DEVICES: {}},
+    )
+    entry.add_to_hass(hass)
+    hass.states.async_set("infrared.living_room", "unknown")
+    assert await async_setup_component(hass, DOMAIN, {})
+    await hass.async_block_till_done()
+    assert hass.states.get("remote.living_room") is not None
+    integration = await async_get_integration(hass, DOMAIN)
+    descriptions = await hass.async_add_executor_job(_load_services_file, integration)
+    assert "send_infrared" in descriptions
 
 
 async def test_remote_rejects_unavailable_or_missing_device(hass, entry) -> None:

@@ -1,24 +1,36 @@
 {
   "config": {
+    "initiate_flow": {"user": "Afegeix comandament"},
     "abort": {
-      "no_emitters": "No hi ha emissors d'infrarojos disponibles. Configura primer un dispositiu IR compatible a Home Assistant; la seva integració ha de proporcionar una entitat emissora infrared.*."
+      "no_emitters": "No hi ha emissors d'infrarojos locals disponibles. Configura primer un dispositiu IR compatible en aquest Home Assistant.",
+      "no_remote_emitters": "No hi ha emissors d'infrarojos remots disponibles. Permet el domini infrared a Remote Home Assistant i comprova que la connexió funcioni."
     },
     "error": {
       "required": "Aquest camp és obligatori.",
-      "invalid_id": "Fes servir un ID anglès en minúscules que comenci amb una lletra; només s'hi permeten lletres, números i guions baixos.",
-      "duplicate_id": "Aquest ID ja està en ús.",
-      "invalid_emitter": "Selecciona un emissor Infrared disponible."
+      "invalid_emitter": "Selecciona o introdueix un emissor infraroig vàlid.",
+      "invalid_proxy": "Introdueix una acció proxy disponible d'Easy IR Remote Manager configurada a Remote Home Assistant.",
+      "invalid_command": "Les dades del senyal no són vàlides. Comprova'n el format i la freqüència."
     },
     "step": {
       "user": {
         "title": "Crea un comandament",
-        "description": "Configura primer un dispositiu IR compatible a Home Assistant. La seva integració sol crear una entitat emissora infrared.*. Selecciona aquí aquesta entitat; Infrared és un component de construcció, no un dispositiu que s'afegeixi per si sol. Diversos comandaments poden fer servir el mateix emissor.",
-        "data": {
-          "name": "Nom del comandament",
-          "entity_key": "ID d'entitat en anglès",
-          "emitter_entity_id": "Emissor d'infrarojos"
-        }
-      }
+        "menu_options": {"local": "Emissor local", "rha": "Emissor remot via Remote Home Assistant"}
+      },
+      "local": {"title": "Emissor local", "description": "Selecciona un emissor d'infrarojos configurat en aquest Home Assistant.", "data": {"name": "Nom del comandament", "emitter_entity_id": "Emissor d'infrarojos"}},
+      "rha": {
+        "title": "Emissor remot via Remote Home Assistant",
+        "description": "1. Instal·la aquesta integració als dos Home Assistant i configura un comandament local a la instància que té l'emissor.\n\n2. En aquesta instància, torna a carregar la connexió de Remote Home Assistant per actualitzar els serveis remots. Permet l'entitat infrared, selecciona easy_ir_remote_manager.send_infrared entre els serveis remots, defineix un prefix com ara remote_ i desa els canvis.\n\n3. Continua per seleccionar l'emissor replicat i indicar-ne l'ID original i l'acció proxy. Es farà servir la connexió existent de Remote Home Assistant."
+      },
+      "rha_details": {
+        "title": "Selecciona l'emissor remot",
+        "description": "Fes servir l'ID original de l'emissor a l'altra instància, sense el prefix de Remote Home Assistant. Introdueix el nom complet de l'acció proxy, per exemple easy_ir_remote_manager.remote_send_infrared.",
+        "data": {"name": "Nom del comandament", "emitter_entity_id": "Emissor replicat", "remote_emitter_entity_id": "ID de l'emissor a l'altra instància", "proxy_action": "Acció proxy"}
+      },
+      "catalog": {"title": "Configura el catàleg", "description": "Afegeix dispositius i ordres ara, o finalitza i afegeix-los més tard a les opcions de la integració.", "menu_options": {"initial_device": "Afegeix un dispositiu", "initial_command": "Afegeix una ordre", "finish": "Finalitza"}},
+      "initial_device": {"title": "Afegeix un dispositiu", "data": {"name": "Nom del dispositiu"}},
+      "initial_command": {"title": "Selecciona un dispositiu", "data": {"device_id": "Dispositiu"}},
+      "initial_command_details": {"title": "Detalls de l'ordre", "data": {"name": "Nom de l'ordre", "format": "Format del senyal"}},
+      "initial_payload": {"title": "Dades del senyal", "description": "Introdueix les dades del senyal. Detall de validació: {validation_error}", "data": {"payload": "Codi IR o timings en brut", "modulation_hz": "Freqüència de modulació (Hz)"}}
     }
   },
   "options": {
@@ -27,9 +39,9 @@
         "title": "Gestiona el comandament",
         "menu_options": {
           "edit_remote": "Edita el comandament",
-          "add_device": "Afegeix un grup de dispositius",
-          "edit_device": "Canvia el nom del grup",
-          "delete_device": "Suprimeix el grup",
+          "add_device": "Afegeix un dispositiu",
+          "edit_device": "Canvia el nom del dispositiu",
+          "delete_device": "Suprimeix el dispositiu",
           "add_command": "Afegeix una ordre",
           "edit_command": "Edita l'ordre",
           "delete_command": "Suprimeix l'ordre"
@@ -37,44 +49,43 @@
       },
       "edit_remote": {
         "title": "Edita el comandament",
-        "data": {"name": "Nom del comandament", "emitter_entity_id": "Emissor d'infrarojos"}
+        "data": {"name": "Nom del comandament", "emitter_entity_id": "Emissor d'infrarojos", "remote_emitter_entity_id": "ID de l'emissor a l'altra instància", "proxy_action": "Acció proxy"}
       },
       "add_device": {
-        "title": "Afegeix un grup",
-        "data": {"device_id": "ID del dispositiu en anglès", "name": "Nom del dispositiu"}
+        "title": "Afegeix un dispositiu",
+        "data": {"name": "Nom del dispositiu"}
       },
       "edit_device": {
-        "title": "Selecciona un grup",
-        "data": {"device_id": "Grup de dispositius"}
+        "title": "Selecciona un dispositiu",
+        "data": {"device_id": "Dispositiu"}
       },
       "edit_device_name": {
-        "title": "Canvia el nom del grup",
+        "title": "Canvia el nom del dispositiu",
         "data": {"name": "Nom del dispositiu"}
       },
       "delete_device": {
-        "title": "Selecciona un grup",
-        "data": {"device_id": "Grup de dispositius"}
+        "title": "Selecciona un dispositiu",
+        "data": {"device_id": "Dispositiu"}
       },
       "delete_device_confirm": {
         "title": "Confirma la supressió",
-        "description": "En suprimir aquest grup també se n'esborraran les ordres.",
-        "data": {"confirm": "Suprimeix aquest grup i les seves ordres"}
+        "description": "En suprimir aquest dispositiu també se n'esborraran les ordres.",
+        "data": {"confirm": "Suprimeix aquest dispositiu i les seves ordres"}
       },
       "add_command": {
-        "title": "Selecciona un grup",
-        "data": {"device_id": "Grup de dispositius"}
+        "title": "Selecciona un dispositiu",
+        "data": {"device_id": "Dispositiu"}
       },
       "add_command_details": {
         "title": "Detalls de l'ordre",
         "data": {
-          "command_id": "ID de l'ordre en anglès",
           "name": "Nom de l'ordre",
           "format": "Format del senyal"
         }
       },
       "edit_command": {
-        "title": "Selecciona un grup",
-        "data": {"device_id": "Grup de dispositius"}
+        "title": "Selecciona un dispositiu",
+        "data": {"device_id": "Dispositiu"}
       },
       "edit_command_select": {
         "title": "Selecciona una ordre",
@@ -93,8 +104,8 @@
         }
       },
       "delete_command": {
-        "title": "Selecciona un grup",
-        "data": {"device_id": "Grup de dispositius"}
+        "title": "Selecciona un dispositiu",
+        "data": {"device_id": "Dispositiu"}
       },
       "delete_command_select": {
         "title": "Selecciona una ordre",
@@ -107,18 +118,28 @@
     },
     "error": {
       "required": "Aquest camp és obligatori.",
-      "invalid_id": "Fes servir un ID anglès en minúscules que comenci amb una lletra; només s'hi permeten lletres, números i guions baixos.",
-      "duplicate_id": "Aquest ID ja està en ús.",
+      "invalid_emitter": "Selecciona o introdueix un emissor infraroig vàlid.",
+      "invalid_proxy": "Introdueix una acció proxy disponible d'Easy IR Remote Manager configurada a Remote Home Assistant.",
       "invalid_command": "Les dades del senyal no són vàlides. Comprova'n el format i la freqüència."
     },
     "abort": {
-      "no_devices": "Crea primer un grup de dispositius.",
+      "no_devices": "Afegeix primer un dispositiu.",
       "no_commands": "Crea primer una ordre."
+    }
+  },
+  "services": {
+    "send_infrared": {
+      "name": "Envia un senyal infraroig",
+      "description": "Envia una ordre validada mitjançant un emissor infraroig local.",
+      "fields": {
+        "remote_emitter_entity_id": {"name": "Emissor", "description": "ID de l'emissor infraroig local."},
+        "command": {"name": "Ordre", "description": "Dades de l'ordre desada."}
+      }
     }
   },
   "entity": {
     "remote": {
-      "remote": {"name": "Comandament"}
+      "remote": {"name": "Control remot"}
     }
   },
   "selector": {
@@ -133,9 +154,9 @@
   },
   "exceptions": {
     "emitter_unavailable": {"message": "L'emissor Infrared {entity_id} no està disponible."},
-    "device_required": {"message": "Selecciona un grup al camp de dispositiu."},
-    "device_not_found": {"message": "El grup {device} no existeix en aquest comandament."},
-    "command_not_found": {"message": "L'ordre {command} no existeix al grup {device}."},
+    "device_required": {"message": "Selecciona un dispositiu al camp corresponent."},
+    "device_not_found": {"message": "El dispositiu {device} no existeix en aquest comandament."},
+    "command_not_found": {"message": "L'ordre {command} no existeix al dispositiu {device}."},
     "invalid_stored_command": {"message": "L'ordre desada {command} no és vàlida: {error}"}
   }
 }

@@ -1,5 +1,14 @@
 # Easy IR Remote Manager changelog
 
+## 0.2.0
+
+- Add an optional Remote Home Assistant proxy transport while preserving local remotes.
+- Let Home Assistant generate remote entity IDs and generate internal appliance and command keys automatically.
+- Allow creating devices and their commands during initial setup.
+- Add one testable Home Assistant button entity per saved command under each remote device.
+- Remove stale command buttons when commands are deleted or during integration setup.
+- Clarify localized setup text and the integration's add button.
+
 ## 0.1.3
 
 - Publish the agreed diagonal remote icon with two buttons and three cyan infrared arcs.

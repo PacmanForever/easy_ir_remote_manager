@@ -2,42 +2,66 @@
 
 from __future__ import annotations
 
-import re
+from collections import Counter
 from typing import Any
 
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.components import infrared
-from homeassistant.core import callback
-from homeassistant.helpers import selector
+from homeassistant.core import callback, valid_entity_id
+from homeassistant.helpers import entity_registry as er, selector
+from homeassistant.util import slugify
 
 from .commands import build_ir_command
+from .button import async_remove_command_button
 from .const import (
     COMMAND_FORMATS,
     CONF_COMMANDS,
     CONF_COMMAND_ID,
+    CONF_CONNECTION_TYPE,
     CONF_DEVICE_ID,
     CONF_DEVICES,
     CONF_EMITTER_ENTITY_ID,
-    CONF_ENTITY_KEY,
     CONF_FORMAT,
     CONF_MODULATION_HZ,
     CONF_NAME,
     CONF_PAYLOAD,
+    CONF_PROXY_ACTION,
+    CONF_REMOTE_EMITTER_ENTITY_ID,
+    CONNECTION_LOCAL,
+    CONNECTION_RHA,
     DEFAULT_MODULATION_HZ,
     DOMAIN,
+    SERVICE_SEND_INFRARED,
 )
 
-_ID_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 
-
-def _valid_id(value: str) -> bool:
-    return bool(_ID_PATTERN.fullmatch(value))
+def _new_key(name: str, existing: dict, fallback: str) -> str:
+    """Generate a stable, unique key without asking the user for one."""
+    base = slugify(name) or fallback
+    key = base
+    suffix = 2
+    while key in existing:
+        key = f"{base}_{suffix}"
+        suffix += 1
+    return key
 
 
 def _get_emitters(hass) -> list[str]:
     """Return entity IDs exposed as native Infrared emitters."""
     return sorted(infrared.async_get_emitters(hass))
+
+
+def _get_remote_emitters(hass) -> list[str]:
+    """Find emitter states mirrored by Remote Home Assistant."""
+    registry = er.async_get(hass)
+    return sorted(
+        state.entity_id
+        for state in hass.states.async_all("infrared")
+        if state.attributes.get("device_class") == "emitter"
+        and (entry := registry.async_get(state.entity_id)) is not None
+        and entry.platform == "remote_homeassistant"
+    )
 
 
 def _entity_selector(entity_ids: list[str]) -> selector.EntitySelector:
@@ -50,12 +74,70 @@ def _entity_selector(entity_ids: list[str]) -> selector.EntitySelector:
     )
 
 
-def _key_selector(options: list[str]) -> selector.SelectSelector:
+def _key_selector(options: dict[str, dict[str, Any]]) -> selector.SelectSelector:
+    counts = Counter(record[CONF_NAME] for record in options.values())
     return selector.SelectSelector(
         selector.SelectSelectorConfig(
-            options=options,
+            options=[
+                selector.SelectOptionDict(
+                    value=key,
+                    label=(
+                        f"{record[CONF_NAME]} ({key})"
+                        if counts[record[CONF_NAME]] > 1
+                        else record[CONF_NAME]
+                    ),
+                )
+                for key, record in sorted(options.items())
+            ],
             mode=selector.SelectSelectorMode.DROPDOWN,
         )
+    )
+
+
+def _valid_proxy(hass, action: str) -> bool:
+    """Check that the configured action is an available prefixed proxy."""
+    prefix = f"{DOMAIN}."
+    return (
+        action.startswith(prefix)
+        and action.endswith(SERVICE_SEND_INFRARED)
+        and action != f"{prefix}{SERVICE_SEND_INFRARED}"
+        and hass.services.has_service(DOMAIN, action.removeprefix(prefix))
+    )
+
+
+def _command_identity_schema() -> vol.Schema:
+    return vol.Schema(
+        {
+            vol.Required(CONF_NAME): selector.TextSelector(),
+            vol.Required(CONF_FORMAT): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=list(COMMAND_FORMATS),
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                    translation_key="command_format",
+                )
+            ),
+        }
+    )
+
+
+def _payload_schema(
+    format_value: str, payload: str = "", modulation: int | None = None
+) -> vol.Schema:
+    if modulation is None and format_value != "pronto":
+        modulation = DEFAULT_MODULATION_HZ
+    return vol.Schema(
+        {
+            vol.Required(CONF_PAYLOAD, default=payload): selector.TextSelector(
+                selector.TextSelectorConfig(multiline=True)
+            ),
+            vol.Optional(
+                CONF_MODULATION_HZ, default=modulation
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=1, max=1_000_000, mode=selector.NumberSelectorMode.BOX
+                )
+            ),
+        }
     )
 
 
@@ -69,51 +151,198 @@ class EasyIRRemoteManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
+    def __init__(self) -> None:
+        self._data: dict[str, Any] = {}
+        self._devices: dict[str, dict[str, Any]] = {}
+        self._device_id: str | None = None
+        self._pending_command: dict[str, Any] = {}
+        self._validation_error = ""
+
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.FlowResult:
-        """Create a remote and bind it to an Infrared emitter."""
+        """Choose how to reach the emitter."""
+        return self.async_show_menu(step_id="user", menu_options=["local", "rha"])
+
+    async def async_step_local(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.FlowResult:
+        """Configure a native local emitter."""
         emitters = _get_emitters(self.hass)
         if not emitters:
             return self.async_abort(reason="no_emitters")
-
         errors: dict[str, str] = {}
         if user_input is not None:
-            entity_key = user_input[CONF_ENTITY_KEY].strip().lower()
             name = user_input[CONF_NAME].strip()
             if not name:
                 errors[CONF_NAME] = "required"
-            if not _valid_id(entity_key):
-                errors[CONF_ENTITY_KEY] = "invalid_id"
             if user_input[CONF_EMITTER_ENTITY_ID] not in emitters:
                 errors[CONF_EMITTER_ENTITY_ID] = "invalid_emitter"
-            if any(
-                entry.data.get(CONF_ENTITY_KEY) == entity_key
-                for entry in self._async_current_entries()
-            ):
-                errors[CONF_ENTITY_KEY] = "duplicate_id"
             if not errors:
-                await self.async_set_unique_id(entity_key)
-                self._abort_if_unique_id_configured()
-                return self.async_create_entry(
-                    title=name,
-                    data={
-                        CONF_NAME: name,
-                        CONF_ENTITY_KEY: entity_key,
-                        CONF_EMITTER_ENTITY_ID: user_input[CONF_EMITTER_ENTITY_ID],
-                    },
-                )
-
+                self._data = {
+                    CONF_NAME: name,
+                    CONF_CONNECTION_TYPE: CONNECTION_LOCAL,
+                    CONF_EMITTER_ENTITY_ID: user_input[CONF_EMITTER_ENTITY_ID],
+                }
+                return await self.async_step_catalog()
         return self.async_show_form(
-            step_id="user",
+            step_id="local",
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_NAME): selector.TextSelector(),
-                    vol.Required(CONF_ENTITY_KEY): selector.TextSelector(),
                     vol.Required(CONF_EMITTER_ENTITY_ID): _entity_selector(emitters),
                 }
             ),
             errors=errors,
+        )
+
+    async def async_step_rha(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.FlowResult:
+        """Explain the setup required on both Home Assistant instances."""
+        if user_input is not None:
+            return await self.async_step_rha_details()
+        return self.async_show_form(step_id="rha", data_schema=vol.Schema({}))
+
+    async def async_step_rha_details(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.FlowResult:
+        """Configure an emitter mirrored through Remote Home Assistant."""
+        emitters = _get_remote_emitters(self.hass)
+        if not emitters:
+            return self.async_abort(reason="no_remote_emitters")
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name = user_input[CONF_NAME].strip()
+            remote_id = user_input[CONF_REMOTE_EMITTER_ENTITY_ID].strip().lower()
+            action = user_input[CONF_PROXY_ACTION].strip().lower()
+            if not name:
+                errors[CONF_NAME] = "required"
+            if user_input[CONF_EMITTER_ENTITY_ID] not in emitters:
+                errors[CONF_EMITTER_ENTITY_ID] = "invalid_emitter"
+            if not valid_entity_id(remote_id) or not remote_id.startswith("infrared."):
+                errors[CONF_REMOTE_EMITTER_ENTITY_ID] = "invalid_emitter"
+            if not _valid_proxy(self.hass, action):
+                errors[CONF_PROXY_ACTION] = "invalid_proxy"
+            if not errors:
+                self._data = {
+                    CONF_NAME: name,
+                    CONF_CONNECTION_TYPE: CONNECTION_RHA,
+                    CONF_EMITTER_ENTITY_ID: user_input[CONF_EMITTER_ENTITY_ID],
+                    CONF_REMOTE_EMITTER_ENTITY_ID: remote_id,
+                    CONF_PROXY_ACTION: action.removeprefix(f"{DOMAIN}."),
+                }
+                return await self.async_step_catalog()
+        return self.async_show_form(
+            step_id="rha_details",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_NAME): selector.TextSelector(),
+                    vol.Required(CONF_EMITTER_ENTITY_ID): _entity_selector(emitters),
+                    vol.Required(CONF_REMOTE_EMITTER_ENTITY_ID): selector.TextSelector(),
+                    vol.Required(CONF_PROXY_ACTION): selector.TextSelector(),
+                }
+            ),
+            errors=errors,
+        )
+
+    async def async_step_catalog(self, user_input=None) -> config_entries.FlowResult:
+        """Offer catalog creation or finish without a catalog."""
+        options = ["initial_device"]
+        if self._devices:
+            options.append("initial_command")
+        options.append("finish")
+        return self.async_show_menu(step_id="catalog", menu_options=options)
+
+    async def async_step_initial_device(
+        self, user_input=None
+    ) -> config_entries.FlowResult:
+        """Add a group during initial setup."""
+        errors = {}
+        if user_input is not None:
+            name = user_input[CONF_NAME].strip()
+            if not name:
+                errors[CONF_NAME] = "required"
+            else:
+                key = _new_key(name, self._devices, "device")
+                self._devices[key] = {CONF_NAME: name, CONF_COMMANDS: {}}
+                self._device_id = key
+                return await self.async_step_catalog()
+        return self.async_show_form(
+            step_id="initial_device",
+            data_schema=vol.Schema({vol.Required(CONF_NAME): selector.TextSelector()}),
+            errors=errors,
+        )
+
+    async def async_step_initial_command(
+        self, user_input=None
+    ) -> config_entries.FlowResult:
+        """Select a group for an initial command."""
+        if user_input is not None:
+            self._device_id = user_input[CONF_DEVICE_ID]
+            return await self.async_step_initial_command_details()
+        return self.async_show_form(
+            step_id="initial_command",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_DEVICE_ID): _key_selector(self._devices)}
+            ),
+        )
+
+    async def async_step_initial_command_details(
+        self, user_input=None
+    ) -> config_entries.FlowResult:
+        """Collect the name and format of an initial command."""
+        errors = {}
+        if user_input is not None:
+            if not user_input[CONF_NAME].strip():
+                errors[CONF_NAME] = "required"
+            else:
+                self._pending_command = dict(user_input)
+                return await self.async_step_initial_payload()
+        return self.async_show_form(
+            step_id="initial_command_details",
+            data_schema=_command_identity_schema(),
+            errors=errors,
+        )
+
+    async def async_step_initial_payload(
+        self, user_input=None
+    ) -> config_entries.FlowResult:
+        """Validate and save an initial command."""
+        errors = {}
+        if user_input is not None:
+            payload = user_input[CONF_PAYLOAD].strip()
+            modulation = user_input.get(CONF_MODULATION_HZ)
+            try:
+                build_ir_command(self._pending_command[CONF_FORMAT], payload, modulation)
+            except (TypeError, ValueError, KeyError) as err:
+                errors["base"] = "invalid_command"
+                self._validation_error = str(err)
+            else:
+                assert self._device_id is not None
+                commands = self._devices[self._device_id][CONF_COMMANDS]
+                name = self._pending_command[CONF_NAME].strip()
+                commands[_new_key(name, commands, "command")] = {
+                    CONF_NAME: name,
+                    CONF_FORMAT: self._pending_command[CONF_FORMAT],
+                    CONF_PAYLOAD: payload,
+                    CONF_MODULATION_HZ: modulation,
+                }
+                self._validation_error = ""
+                return await self.async_step_catalog()
+        return self.async_show_form(
+            step_id="initial_payload",
+            data_schema=_payload_schema(self._pending_command[CONF_FORMAT]),
+            errors=errors,
+            description_placeholders={"validation_error": self._validation_error},
+        )
+
+    async def async_step_finish(self, user_input=None) -> config_entries.FlowResult:
+        """Create the remote and its initial catalog."""
+        return self.async_create_entry(
+            title=self._data[CONF_NAME],
+            data=self._data,
+            options={CONF_DEVICES: self._devices},
         )
 
     @staticmethod
@@ -157,9 +386,13 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.FlowResult:
         """Edit remote name and selected emitter."""
+        remote = self.config_entry.data.get(CONF_CONNECTION_TYPE) == CONNECTION_RHA
+        current_emitter = self.config_entry.options.get(
+            CONF_EMITTER_ENTITY_ID, self.config_entry.data[CONF_EMITTER_ENTITY_ID]
+        )
         emitters = sorted(
-            set(_get_emitters(self.hass))
-            | {self.config_entry.data[CONF_EMITTER_ENTITY_ID]}
+            set(_get_remote_emitters(self.hass) if remote else _get_emitters(self.hass))
+            | {current_emitter}
         )
         errors: dict[str, str] = {}
         if user_input is not None:
@@ -168,31 +401,57 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
                 errors[CONF_NAME] = "required"
             if user_input[CONF_EMITTER_ENTITY_ID] not in emitters:
                 errors[CONF_EMITTER_ENTITY_ID] = "invalid_emitter"
+            if remote:
+                remote_id = user_input[CONF_REMOTE_EMITTER_ENTITY_ID].strip().lower()
+                action = user_input[CONF_PROXY_ACTION].strip().lower()
+                if not valid_entity_id(remote_id) or not remote_id.startswith(
+                    "infrared."
+                ):
+                    errors[CONF_REMOTE_EMITTER_ENTITY_ID] = "invalid_emitter"
+                if not _valid_proxy(self.hass, action):
+                    errors[CONF_PROXY_ACTION] = "invalid_proxy"
             if not errors:
                 options = dict(self.config_entry.options)
                 options[CONF_NAME] = name
                 options[CONF_EMITTER_ENTITY_ID] = user_input[CONF_EMITTER_ENTITY_ID]
+                if remote:
+                    options[CONF_REMOTE_EMITTER_ENTITY_ID] = remote_id
+                    options[CONF_PROXY_ACTION] = action.removeprefix(f"{DOMAIN}.")
                 return self._save(options)
 
+        fields: dict[Any, Any] = {
+            vol.Required(
+                CONF_NAME,
+                default=self.config_entry.options.get(
+                    CONF_NAME, self.config_entry.data[CONF_NAME]
+                ),
+            ): selector.TextSelector(),
+            vol.Required(
+                CONF_EMITTER_ENTITY_ID, default=current_emitter
+            ): _entity_selector(emitters),
+        }
+        if remote:
+            fields[
+                vol.Required(
+                    CONF_REMOTE_EMITTER_ENTITY_ID,
+                    default=self.config_entry.options.get(
+                        CONF_REMOTE_EMITTER_ENTITY_ID,
+                        self.config_entry.data[CONF_REMOTE_EMITTER_ENTITY_ID],
+                    ),
+                )
+            ] = selector.TextSelector()
+            fields[
+                vol.Required(
+                    CONF_PROXY_ACTION,
+                    default=f"{DOMAIN}."
+                    + self.config_entry.options.get(
+                        CONF_PROXY_ACTION, self.config_entry.data[CONF_PROXY_ACTION]
+                    ),
+                )
+            ] = selector.TextSelector()
         return self.async_show_form(
             step_id="edit_remote",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_NAME,
-                        default=self.config_entry.options.get(
-                            CONF_NAME, self.config_entry.data[CONF_NAME]
-                        ),
-                    ): selector.TextSelector(),
-                    vol.Required(
-                        CONF_EMITTER_ENTITY_ID,
-                        default=self.config_entry.options.get(
-                            CONF_EMITTER_ENTITY_ID,
-                            self.config_entry.data[CONF_EMITTER_ENTITY_ID],
-                        ),
-                    ): _entity_selector(emitters),
-                }
-            ),
+            data_schema=vol.Schema(fields),
             errors=errors,
         )
 
@@ -202,16 +461,12 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
         """Add a device group."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            device_id = user_input[CONF_DEVICE_ID].strip().lower()
             name = user_input[CONF_NAME].strip()
-            if not _valid_id(device_id):
-                errors[CONF_DEVICE_ID] = "invalid_id"
-            elif device_id in _devices(self.config_entry):
-                errors[CONF_DEVICE_ID] = "duplicate_id"
             if not name:
                 errors[CONF_NAME] = "required"
             if not errors:
                 devices = dict(_devices(self.config_entry))
+                device_id = _new_key(name, devices, "device")
                 devices[device_id] = {
                     CONF_NAME: name,
                     CONF_COMMANDS: {},
@@ -223,7 +478,6 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
             step_id="add_device",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_DEVICE_ID): selector.TextSelector(),
                     vol.Required(CONF_NAME): selector.TextSelector(),
                 }
             ),
@@ -243,7 +497,7 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
         return self.async_show_form(
             step_id="edit_device",
             data_schema=vol.Schema(
-                {vol.Required(CONF_DEVICE_ID): _key_selector(sorted(devices))}
+                {vol.Required(CONF_DEVICE_ID): _key_selector(devices)}
             ),
         )
 
@@ -297,7 +551,7 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
         return self.async_show_form(
             step_id="delete_device",
             data_schema=vol.Schema(
-                {vol.Required(CONF_DEVICE_ID): _key_selector(sorted(devices))}
+                {vol.Required(CONF_DEVICE_ID): _key_selector(devices)}
             ),
         )
 
@@ -309,6 +563,14 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             devices = dict(_devices(self.config_entry))
             if user_input.get("confirm"):
+                device = devices[self._device_id]
+                for command_id in device.get(CONF_COMMANDS, {}):
+                    async_remove_command_button(
+                        self.hass,
+                        self.config_entry.entry_id,
+                        self._device_id,
+                        command_id,
+                    )
                 devices.pop(self._device_id, None)
             options = dict(self.config_entry.options)
             options[CONF_DEVICES] = devices
@@ -335,7 +597,7 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
         return self.async_show_form(
             step_id="add_command",
             data_schema=vol.Schema(
-                {vol.Required(CONF_DEVICE_ID): _key_selector(sorted(devices))}
+                {vol.Required(CONF_DEVICE_ID): _key_selector(devices)}
             ),
         )
 
@@ -346,39 +608,21 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
         assert self._device_id is not None
         errors: dict[str, str] = {}
         if user_input is not None:
-            command_id = user_input[CONF_COMMAND_ID].strip().lower()
-            if not _valid_id(command_id):
-                errors[CONF_COMMAND_ID] = "invalid_id"
-            elif command_id in _devices(self.config_entry)[self._device_id][
-                CONF_COMMANDS
-            ]:
-                errors[CONF_COMMAND_ID] = "duplicate_id"
             if not user_input[CONF_NAME].strip():
                 errors[CONF_NAME] = "required"
             if not errors:
-                self._command_id = command_id
+                self._command_id = _new_key(
+                    user_input[CONF_NAME].strip(),
+                    _devices(self.config_entry)[self._device_id][CONF_COMMANDS],
+                    "command",
+                )
                 self._command_format = user_input[CONF_FORMAT]
                 self._pending_command = dict(user_input)
                 return await self.async_step_command_payload()
         return self.async_show_form(
             step_id="add_command_details",
-            data_schema=self._command_identity_schema(),
+            data_schema=_command_identity_schema(),
             errors=errors,
-        )
-
-    def _command_identity_schema(self) -> vol.Schema:
-        return vol.Schema(
-            {
-                vol.Required(CONF_COMMAND_ID): selector.TextSelector(),
-                vol.Required(CONF_NAME): selector.TextSelector(),
-                vol.Required(CONF_FORMAT): selector.SelectSelector(
-                    selector.SelectSelectorConfig(
-                        options=list(COMMAND_FORMATS),
-                        mode=selector.SelectSelectorMode.DROPDOWN,
-                        translation_key="command_format",
-                    )
-                ),
-            }
         )
 
     async def async_step_edit_command(
@@ -389,11 +633,11 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             self._device_id = user_input[CONF_DEVICE_ID]
             return await self.async_step_edit_command_select()
-        devices_with_commands = [
-            device_id
+        devices_with_commands = {
+            device_id: device
             for device_id, device in devices.items()
             if device.get(CONF_COMMANDS)
-        ]
+        }
         if not devices_with_commands:
             return self.async_abort(reason="no_commands")
         return self.async_show_form(
@@ -401,7 +645,7 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_DEVICE_ID): _key_selector(
-                        sorted(devices_with_commands)
+                        devices_with_commands
                     )
                 }
             ),
@@ -419,7 +663,7 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
         return self.async_show_form(
             step_id="edit_command_select",
             data_schema=vol.Schema(
-                {vol.Required(CONF_COMMAND_ID): _key_selector(sorted(commands))}
+                {vol.Required(CONF_COMMAND_ID): _key_selector(commands)}
             ),
         )
 
@@ -511,22 +755,11 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
             ) or DEFAULT_MODULATION_HZ
         if format_value == "pronto":
             default_modulation = None
-        schema_fields: dict[Any, Any] = {
-            vol.Required(CONF_PAYLOAD, default=default_payload): selector.TextSelector(
-                selector.TextSelectorConfig(multiline=True)
-            ),
-            vol.Optional(
-                CONF_MODULATION_HZ,
-                default=default_modulation,
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=1, max=1_000_000, mode=selector.NumberSelectorMode.BOX
-                )
-            ),
-        }
         return self.async_show_form(
             step_id="command_payload",
-            data_schema=vol.Schema(schema_fields),
+            data_schema=_payload_schema(
+                format_value, default_payload, default_modulation
+            ),
             errors=errors,
             description_placeholders={
                 "validation_error": getattr(self, "_validation_error", "")
@@ -537,11 +770,11 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.FlowResult:
         """Select a device group for command deletion."""
-        devices_with_commands = [
-            device_id
+        devices_with_commands = {
+            device_id: device
             for device_id, device in _devices(self.config_entry).items()
             if device.get(CONF_COMMANDS)
-        ]
+        }
         if user_input is not None:
             self._device_id = user_input[CONF_DEVICE_ID]
             return await self.async_step_delete_command_select()
@@ -552,7 +785,7 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_DEVICE_ID): _key_selector(
-                        sorted(devices_with_commands)
+                        devices_with_commands
                     )
                 }
             ),
@@ -570,7 +803,7 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
         return self.async_show_form(
             step_id="delete_command_select",
             data_schema=vol.Schema(
-                {vol.Required(CONF_COMMAND_ID): _key_selector(sorted(commands))}
+                {vol.Required(CONF_COMMAND_ID): _key_selector(commands)}
             ),
         )
 
@@ -586,6 +819,12 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
             commands = dict(device[CONF_COMMANDS])
             if user_input.get("confirm"):
                 commands.pop(self._command_id, None)
+                async_remove_command_button(
+                    self.hass,
+                    self.config_entry.entry_id,
+                    self._device_id,
+                    self._command_id,
+                )
             device[CONF_COMMANDS] = commands
             devices[self._device_id] = device
             options = dict(self.config_entry.options)

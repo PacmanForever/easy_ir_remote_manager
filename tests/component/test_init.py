@@ -6,10 +6,13 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.easy_ir_remote_manager import (
     _async_update_listener,
+    async_setup,
     async_setup_entry,
     async_unload_entry,
 )
 from custom_components.easy_ir_remote_manager.const import DOMAIN, PLATFORMS
+from homeassistant.exceptions import HomeAssistantError
+import pytest
 
 
 async def test_setup_update_and_unload_entry(hass) -> None:
@@ -34,3 +37,27 @@ async def test_setup_update_and_unload_entry(hass) -> None:
         unload.return_value = True
         assert await async_unload_entry(hass, entry)
     unload.assert_awaited_once_with(entry, PLATFORMS)
+
+
+async def test_bridge_action_sends_and_rejects_bad_commands(hass) -> None:
+    """Send only validated commands through the native emitter."""
+    await async_setup(hass, {})
+    data = {
+        "remote_emitter_entity_id": "infrared.original",
+        "command": {
+            "format": "raw_timings",
+            "payload": "9000 -4500",
+            "modulation_hz": 38000,
+        },
+    }
+    with patch(
+        "custom_components.easy_ir_remote_manager.infrared.async_send_command",
+        new_callable=AsyncMock,
+    ) as send:
+        await hass.services.async_call(DOMAIN, "send_infrared", data, blocking=True)
+        assert send.await_args.args[1] == "infrared.original"
+        assert send.await_args.args[2].get_raw_timings() == [9000, -4500]
+        data["command"]["payload"] = "9000 4500"
+        with pytest.raises(HomeAssistantError):
+            await hass.services.async_call(DOMAIN, "send_infrared", data, blocking=True)
+        assert send.await_count == 1

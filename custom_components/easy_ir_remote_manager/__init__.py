@@ -2,10 +2,47 @@
 
 from __future__ import annotations
 
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+import voluptuous as vol
 
-from .const import DOMAIN, PLATFORMS
+from homeassistant.components import infrared
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.typing import ConfigType
+
+from .commands import validate_command_record
+from .const import (
+    CONF_REMOTE_EMITTER_ENTITY_ID,
+    DOMAIN,
+    PLATFORMS,
+    SERVICE_SEND_INFRARED,
+)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the action used by a remote Home Assistant instance."""
+
+    async def async_send_infrared(call: ServiceCall) -> None:
+        try:
+            command = validate_command_record(call.data["command"])
+        except (KeyError, TypeError, ValueError) as err:
+            raise HomeAssistantError(f"Invalid infrared command: {err}") from err
+        await infrared.async_send_command(
+            hass, call.data[CONF_REMOTE_EMITTER_ENTITY_ID], command, context=call.context
+        )
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SEND_INFRARED,
+        async_send_infrared,
+        schema=vol.Schema(
+            {
+                vol.Required(CONF_REMOTE_EMITTER_ENTITY_ID): str,
+                vol.Required("command"): dict,
+            }
+        ),
+    )
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

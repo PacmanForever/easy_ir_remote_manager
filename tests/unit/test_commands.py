@@ -152,6 +152,7 @@ def test_build_tuya_zosung_command_uses_known_carrier_default() -> None:
 
 def test_translations_have_no_literal_jinja_delimiters() -> None:
     """Guard against malformed HA translation arguments."""
+    import json
     from pathlib import Path
 
     translations = (
@@ -160,7 +161,16 @@ def test_translations_have_no_literal_jinja_delimiters() -> None:
         / "easy_ir_remote_manager"
         / "strings.json"
     )
-    for path in [translations, *translations.parent.parent.parent.glob("translations/*.json")]:
-        text = path.read_text(encoding="utf-8")
-        assert "{{" not in text
-        assert "}}" not in text
+    def check_strings(value):
+        if isinstance(value, dict):
+            for item in value.values():
+                check_strings(item)
+        elif isinstance(value, list):
+            for item in value:
+                check_strings(item)
+        elif isinstance(value, str):
+            assert "{{" not in value
+            assert "}}" not in value
+
+    for path in [translations, *translations.parent.joinpath("translations").glob("*.json")]:
+        check_strings(json.loads(path.read_text(encoding="utf-8")))

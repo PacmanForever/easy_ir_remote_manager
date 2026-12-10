@@ -5,7 +5,7 @@ from typing import Final
 from homeassistant.const import Platform
 
 DOMAIN: Final = "easy_ir_remote_manager"
-PLATFORMS: Final = (Platform.REMOTE,)
+PLATFORMS: Final = (Platform.REMOTE, Platform.BUTTON)
 
 CONF_NAME: Final = "name"
 CONF_ENTITY_KEY: Final = "entity_key"
@@ -17,6 +17,13 @@ CONF_COMMAND_ID: Final = "command_id"
 CONF_FORMAT: Final = "format"
 CONF_PAYLOAD: Final = "payload"
 CONF_MODULATION_HZ: Final = "modulation_hz"
+CONF_CONNECTION_TYPE: Final = "connection_type"
+CONF_REMOTE_EMITTER_ENTITY_ID: Final = "remote_emitter_entity_id"
+CONF_PROXY_ACTION: Final = "proxy_action"
+
+CONNECTION_LOCAL: Final = "local"
+CONNECTION_RHA: Final = "rha"
+SERVICE_SEND_INFRARED: Final = "send_infrared"
 
 FORMAT_PRONTO: Final = "pronto"
 FORMAT_NEC: Final = "nec"

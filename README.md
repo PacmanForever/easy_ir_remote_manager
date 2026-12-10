@@ -37,10 +37,23 @@ Copy `custom_components/easy_ir_remote_manager` into the `custom_components` dir
 
 1. Configure your IR hardware in Home Assistant and confirm that it provides an emitter entity such as `infrared.living_room`.
 2. Add **Easy IR Remote Manager** from **Settings > Devices & services > Add integration**.
-3. Enter a remote name, an English entity ID key (for example `living_room`), and select the existing Infrared emitter.
-4. Open the integration entry's options to add device groups and commands. You can rename or delete device groups, and add, edit, or delete their commands.
+3. Choose **Local emitter**, enter a remote name, and select the existing Infrared emitter.
+4. Add devices and their commands in the setup flow, or finish and add them later in the integration options.
 
-Multiple remotes may use the same emitter. Device IDs and command IDs are stable English keys; their display names can be localized or changed.
+Multiple remotes may use the same emitter. Home Assistant generates the remote entity ID. Add one device entry for each appliance you control, such as a television or air conditioner, then add that appliance's IR commands. Device and command keys are generated from their names and remain stable when renamed. Find these keys in the remote entity's `catalog` attribute under **Developer Tools > States** when using them in automations.
+
+Each saved command also creates a Home Assistant button entity, named after its appliance and command, under the remote's virtual device. Press a button to test or send that command directly. The `remote` entity remains available for `remote.send_command` automations and for sending multiple commands with repeats or delays.
+
+### Remote Home Assistant
+
+To keep the catalog on one Home Assistant while using an emitter connected to another:
+
+1. Install this integration on both instances. On the instance with the emitter, configure at least one local remote so its `easy_ir_remote_manager.send_infrared` action is registered.
+2. Connect the instances with Remote Home Assistant. On the catalog instance, allow the `infrared` domain or the emitter entity in its filters.
+3. If the connection was already running before the action was added, reload the Remote Home Assistant connection so it refreshes the remote services. In its options, choose `easy_ir_remote_manager.send_infrared` under remote services, set a unique service prefix such as `remote_`, and save. This creates a proxy action such as `easy_ir_remote_manager.remote_send_infrared`.
+4. Add an Easy IR Remote Manager remote on the catalog instance and choose **Remote emitter via Remote Home Assistant**. Select the mirrored emitter, enter its original `infrared.*` entity ID on the emitter instance, and enter the proxy action's full name.
+
+The original entity ID may differ from the mirrored ID if Remote Home Assistant adds an entity prefix. The proxy action and original entity ID must refer to the same remote instance as the selected emitter. The connection and emitter instance must be available to transmit. Transmission errors from the proxied action are reported to the caller.
 
 ## Command input formats
 

@@ -1,0 +1,11 @@
+send_infrared:
+  fields:
+    remote_emitter_entity_id:
+      required: true
+      selector:
+        entity:
+          domain: infrared
+    command:
+      required: true
+      selector:
+        object:

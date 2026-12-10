@@ -33,6 +33,9 @@ from .const import (
     DOMAIN,
 )
 
+from .transmit import async_transmit_command
+from .button import async_remove_command_button
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -47,6 +50,7 @@ class EasyIRRemoteManagerRemote(InfraredEmitterConsumerEntity, RemoteEntity):
     """A named remote that sends stored commands through a native emitter."""
 
     _attr_has_entity_name = False
+    _attr_translation_key = "remote"
     _attr_should_poll = False
     _attr_supported_features = RemoteEntityFeature.DELETE_COMMAND
 
@@ -56,8 +60,7 @@ class EasyIRRemoteManagerRemote(InfraredEmitterConsumerEntity, RemoteEntity):
             CONF_EMITTER_ENTITY_ID, entry.data[CONF_EMITTER_ENTITY_ID]
         )
         self._remote_name = entry.options.get(CONF_NAME, entry.data[CONF_NAME])
-        self._entity_key = entry.data[CONF_ENTITY_KEY]
-        self._attr_name = self._remote_name
+        self._entity_key = entry.data.get(CONF_ENTITY_KEY)
         self._attr_unique_id = entry.entry_id
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
@@ -66,9 +69,26 @@ class EasyIRRemoteManagerRemote(InfraredEmitterConsumerEntity, RemoteEntity):
         )
 
     @property
-    def suggested_object_id(self) -> str:
-        """Use the English configuration key for the entity ID."""
+    def suggested_object_id(self) -> str | None:
+        """Preserve the suggested entity ID for previously configured remotes."""
         return self._entity_key
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Expose stable catalog keys for use with remote actions."""
+        devices = self._entry.options.get(CONF_DEVICES, {})
+        return {
+            "catalog": {
+                device_id: {
+                    CONF_NAME: device[CONF_NAME],
+                    CONF_COMMANDS: {
+                        command_id: command[CONF_NAME]
+                        for command_id, command in device.get(CONF_COMMANDS, {}).items()
+                    },
+                }
+                for device_id, device in devices.items()
+            }
+        }
 
     async def async_send_command(
         self, command: Iterable[str], **kwargs: Any
@@ -100,7 +120,7 @@ class EasyIRRemoteManagerRemote(InfraredEmitterConsumerEntity, RemoteEntity):
             )
 
         records = device.get(CONF_COMMANDS, {})
-        commands: list[InfraredCommand] = []
+        commands: list[tuple[InfraredCommand, dict[str, Any]]] = []
         for command_id in command_ids:
             record = records.get(command_id)
             if record is None:
@@ -113,7 +133,7 @@ class EasyIRRemoteManagerRemote(InfraredEmitterConsumerEntity, RemoteEntity):
                     },
                 )
             try:
-                commands.append(validate_command_record(record))
+                commands.append((validate_command_record(record), record))
             except (TypeError, ValueError, KeyError) as err:
                 raise HomeAssistantError(
                     translation_domain=DOMAIN,
@@ -134,10 +154,12 @@ class EasyIRRemoteManagerRemote(InfraredEmitterConsumerEntity, RemoteEntity):
 
         sent = False
         for _ in range(repeats):
-            for command in commands:
+            for command, record in commands:
                 if sent and delay:
                     await asyncio.sleep(delay)
-                await self._send_command(command)
+                await async_transmit_command(
+                    self.hass, self._entry, self, command, record
+                )
                 sent = True
 
     async def async_delete_command(
@@ -167,6 +189,9 @@ class EasyIRRemoteManagerRemote(InfraredEmitterConsumerEntity, RemoteEntity):
             )
         for command_id in command_ids:
             commands.pop(command_id)
+            async_remove_command_button(
+                self.hass, self._entry.entry_id, device_id, command_id
+            )
         updated_device = {**device, CONF_COMMANDS: commands}
         updated_devices = {**devices, device_id: updated_device}
         self.hass.config_entries.async_update_entry(

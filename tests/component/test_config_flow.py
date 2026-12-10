@@ -3,12 +3,14 @@
 from unittest.mock import patch
 
 from homeassistant.config_entries import SOURCE_USER
+from homeassistant.helpers import entity_registry as er
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.easy_ir_remote_manager.const import (
     CONF_COMMANDS,
     CONF_COMMAND_ID,
+    CONF_CONNECTION_TYPE,
     CONF_DEVICE_ID,
     CONF_DEVICES,
     CONF_EMITTER_ENTITY_ID,
@@ -17,6 +19,9 @@ from custom_components.easy_ir_remote_manager.const import (
     CONF_MODULATION_HZ,
     CONF_NAME,
     CONF_PAYLOAD,
+    CONF_PROXY_ACTION,
+    CONF_REMOTE_EMITTER_ENTITY_ID,
+    CONNECTION_RHA,
     DOMAIN,
     FORMAT_RAW,
 )
@@ -34,8 +39,8 @@ def enable_custom_integrations_fixture(enable_custom_integrations):
     """Allow Home Assistant to load this custom integration's config flow."""
 
 
-async def test_user_flow_requires_emitter_and_valid_unique_english_id(hass) -> None:
-    """Validate emitter availability, names, IDs, and duplicate remote keys."""
+async def test_user_flow_creates_catalog_without_manual_ids(hass) -> None:
+    """Create a remote and command using only names."""
     with patch(
         "custom_components.easy_ir_remote_manager.config_flow.infrared.async_get_emitters",
         return_value=[],
@@ -43,8 +48,10 @@ async def test_user_flow_requires_emitter_and_valid_unique_english_id(hass) -> N
         result = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": SOURCE_USER}
         )
-    assert result["type"] == "abort"
-    assert result["reason"] == "no_emitters"
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": "local"}
+        )
+        assert result["reason"] == "no_emitters"
 
     with patch(
         "custom_components.easy_ir_remote_manager.config_flow.infrared.async_get_emitters",
@@ -55,46 +62,124 @@ async def test_user_flow_requires_emitter_and_valid_unique_english_id(hass) -> N
         )
         flow_id = result["flow_id"]
         result = await hass.config_entries.flow.async_configure(
+            flow_id, {"next_step_id": "local"}
+        )
+        result = await hass.config_entries.flow.async_configure(
             flow_id,
             {
                 CONF_NAME: " ",
-                CONF_ENTITY_KEY: "Bad ID",
                 CONF_EMITTER_ENTITY_ID: EMITTER,
             },
         )
-        assert result["errors"] == {
-            CONF_NAME: "required",
-            CONF_ENTITY_KEY: "invalid_id",
-        }
+        assert result["errors"] == {CONF_NAME: "required"}
         result = await hass.config_entries.flow.async_configure(
             flow_id,
             {
                 CONF_NAME: "Living room",
-                CONF_ENTITY_KEY: "living_room",
                 CONF_EMITTER_ENTITY_ID: EMITTER,
             },
         )
-    assert result["type"] == "create_entry"
-    assert result["data"] == REMOTE_DATA
-
-    entry = MockConfigEntry(domain=DOMAIN, title="Existing", data=REMOTE_DATA)
-    entry.add_to_hass(hass)
-    with patch(
-        "custom_components.easy_ir_remote_manager.config_flow.infrared.async_get_emitters",
-        return_value=[EMITTER],
-    ):
-        result = await hass.config_entries.flow.async_init(
-            DOMAIN, context={"source": SOURCE_USER}
+        assert result["step_id"] == "catalog"
+        result = await hass.config_entries.flow.async_configure(
+            flow_id, {"next_step_id": "initial_device"}
+        )
+        await hass.config_entries.flow.async_configure(flow_id, {CONF_NAME: "Television"})
+        await hass.config_entries.flow.async_configure(flow_id, {"next_step_id": "initial_command"})
+        await hass.config_entries.flow.async_configure(flow_id, {CONF_DEVICE_ID: "television"})
+        await hass.config_entries.flow.async_configure(
+            flow_id, {CONF_NAME: "Power", CONF_FORMAT: FORMAT_RAW}
         )
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"],
-            {
-                CONF_NAME: "Another",
-                CONF_ENTITY_KEY: "living_room",
-                CONF_EMITTER_ENTITY_ID: EMITTER,
-            },
+            flow_id, {CONF_PAYLOAD: "9000 4500", CONF_MODULATION_HZ: 38_000}
         )
-    assert result["errors"][CONF_ENTITY_KEY] == "duplicate_id"
+        assert result["errors"]["base"] == "invalid_command"
+        await hass.config_entries.flow.async_configure(
+            flow_id, {CONF_PAYLOAD: "9000 -4500", CONF_MODULATION_HZ: 38_000}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            flow_id, {"next_step_id": "finish"}
+        )
+    assert result["type"] == "create_entry"
+    assert CONF_ENTITY_KEY not in result["data"]
+    assert result["options"][CONF_DEVICES]["television"][CONF_COMMANDS]["power"][
+        CONF_PAYLOAD
+    ] == "9000 -4500"
+
+
+async def test_remote_flow_validates_emitter_and_proxy(hass) -> None:
+    """Only accept mirrored emitters and a configured proxy action."""
+    registry = er.async_get(hass)
+    registry.async_get_or_create(
+        "infrared", "remote_homeassistant", "remote_emitter",
+        suggested_object_id="mirrored",
+    )
+    hass.states.async_set("infrared.mirrored", "unknown", {"device_class": "emitter"})
+    hass.services.async_register(DOMAIN, "other_send_infrared", lambda call: None)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    flow_id = result["flow_id"]
+    result = await hass.config_entries.flow.async_configure(
+        flow_id, {"next_step_id": "rha"}
+    )
+    assert result["step_id"] == "rha"
+    result = await hass.config_entries.flow.async_configure(flow_id, {})
+    assert result["step_id"] == "rha_details"
+    values = {
+        CONF_NAME: "Remote",
+        CONF_EMITTER_ENTITY_ID: "infrared.mirrored",
+        CONF_REMOTE_EMITTER_ENTITY_ID: "infrared.original",
+        CONF_PROXY_ACTION: f"{DOMAIN}.missing_send_infrared",
+    }
+    result = await hass.config_entries.flow.async_configure(flow_id, values)
+    assert result["errors"][CONF_PROXY_ACTION] == "invalid_proxy"
+    values[CONF_PROXY_ACTION] = f"{DOMAIN}.other_send_infrared"
+    result = await hass.config_entries.flow.async_configure(flow_id, values)
+    assert result["step_id"] == "catalog"
+    result = await hass.config_entries.flow.async_configure(
+        flow_id, {"next_step_id": "finish"}
+    )
+    assert result["data"][CONF_CONNECTION_TYPE] == CONNECTION_RHA
+    assert result["data"][CONF_PROXY_ACTION] == "other_send_infrared"
+    assert result["data"][CONF_REMOTE_EMITTER_ENTITY_ID] == "infrared.original"
+    assert result["options"][CONF_DEVICES] == {}
+
+
+async def test_remote_options_update_proxy_and_original_emitter(hass) -> None:
+    """Keep remote connection settings editable after creation."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            CONF_NAME: "Remote",
+            CONF_EMITTER_ENTITY_ID: "infrared.mirrored",
+            CONF_CONNECTION_TYPE: CONNECTION_RHA,
+            CONF_REMOTE_EMITTER_ENTITY_ID: "infrared.original",
+            CONF_PROXY_ACTION: "source_send_infrared",
+        },
+    )
+    entry.add_to_hass(hass)
+    hass.services.async_register(DOMAIN, "new_send_infrared", lambda call: None)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    flow_id = result["flow_id"]
+    await hass.config_entries.options.async_configure(
+        flow_id, {"next_step_id": "edit_remote"}
+    )
+    values = {
+        CONF_NAME: "Remote",
+        CONF_EMITTER_ENTITY_ID: "infrared.mirrored",
+        CONF_REMOTE_EMITTER_ENTITY_ID: "bad",
+        CONF_PROXY_ACTION: f"{DOMAIN}.missing_send_infrared",
+    }
+    result = await hass.config_entries.options.async_configure(flow_id, values)
+    assert result["errors"] == {
+        CONF_REMOTE_EMITTER_ENTITY_ID: "invalid_emitter",
+        CONF_PROXY_ACTION: "invalid_proxy",
+    }
+    values[CONF_REMOTE_EMITTER_ENTITY_ID] = "infrared.new"
+    values[CONF_PROXY_ACTION] = f"{DOMAIN}.new_send_infrared"
+    await hass.config_entries.options.async_configure(flow_id, values)
+    assert entry.options[CONF_REMOTE_EMITTER_ENTITY_ID] == "infrared.new"
+    assert entry.options[CONF_PROXY_ACTION] == "new_send_infrared"
 
 
 async def test_options_flow_adds_and_edits_device_and_command(hass) -> None:
@@ -113,12 +198,11 @@ async def test_options_flow_adds_and_edits_device_and_command(hass) -> None:
         flow_id, {"next_step_id": "add_device"}
     )
     result = await hass.config_entries.options.async_configure(
-        flow_id, {CONF_DEVICE_ID: "BAD ID", CONF_NAME: " "}
+        flow_id, {CONF_NAME: " "}
     )
-    assert result["errors"][CONF_DEVICE_ID] == "invalid_id"
     assert result["errors"][CONF_NAME] == "required"
     result = await hass.config_entries.options.async_configure(
-        flow_id, {CONF_DEVICE_ID: "television", CONF_NAME: "Television"}
+        flow_id, {CONF_NAME: "Television"}
     )
     assert result["type"] == "create_entry"
 
@@ -128,9 +212,9 @@ async def test_options_flow_adds_and_edits_device_and_command(hass) -> None:
         flow_id, {"next_step_id": "add_device"}
     )
     result = await hass.config_entries.options.async_configure(
-        flow_id, {CONF_DEVICE_ID: "television", CONF_NAME: "Duplicate"}
+        flow_id, {CONF_NAME: "Television"}
     )
-    assert result["errors"][CONF_DEVICE_ID] == "duplicate_id"
+    assert "television_2" in entry.options[CONF_DEVICES]
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     flow_id = result["flow_id"]
@@ -142,14 +226,12 @@ async def test_options_flow_adds_and_edits_device_and_command(hass) -> None:
     )
     result = await hass.config_entries.options.async_configure(
         flow_id,
-        {CONF_COMMAND_ID: "Bad ID", CONF_NAME: " ", CONF_FORMAT: FORMAT_RAW},
+        {CONF_NAME: " ", CONF_FORMAT: FORMAT_RAW},
     )
-    assert result["errors"][CONF_COMMAND_ID] == "invalid_id"
     assert result["errors"][CONF_NAME] == "required"
     result = await hass.config_entries.options.async_configure(
         flow_id,
         {
-            CONF_COMMAND_ID: "power",
             CONF_NAME: "Power",
             CONF_FORMAT: FORMAT_RAW,
         },
@@ -292,7 +374,7 @@ async def test_options_flow_edits_remote_and_deletes_catalog_items(hass) -> None
     )
     await hass.config_entries.options.async_configure(
         flow_id,
-        {CONF_COMMAND_ID: "power", CONF_NAME: "Power", CONF_FORMAT: FORMAT_RAW},
+        {CONF_NAME: "Power", CONF_FORMAT: FORMAT_RAW},
     )
     await hass.config_entries.options.async_configure(
         flow_id, {CONF_PAYLOAD: "9000 -4500", CONF_MODULATION_HZ: 38_000}
@@ -343,10 +425,10 @@ async def test_options_flow_aborts_when_catalog_selection_is_empty(hass) -> None
         assert result["reason"] == "no_commands"
 
 
-async def test_options_flow_rejects_duplicate_commands_and_cleans_cancelled_delete(
+async def test_options_flow_generates_unique_command_keys(
     hass,
 ) -> None:
-    """Validate duplicate command IDs and preserve commands on cancelled deletion."""
+    """Keep distinct commands with the same name."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Living room",
@@ -378,6 +460,9 @@ async def test_options_flow_rejects_duplicate_commands_and_cleans_cancelled_dele
     )
     result = await hass.config_entries.options.async_configure(
         flow_id,
-        {CONF_COMMAND_ID: "power", CONF_NAME: "Duplicate", CONF_FORMAT: FORMAT_RAW},
+        {CONF_NAME: "Power", CONF_FORMAT: FORMAT_RAW},
     )
-    assert result["errors"][CONF_COMMAND_ID] == "duplicate_id"
+    await hass.config_entries.options.async_configure(
+        flow_id, {CONF_PAYLOAD: "9000 -4500", CONF_MODULATION_HZ: 38_000}
+    )
+    assert "power_2" in entry.options[CONF_DEVICES]["television"][CONF_COMMANDS]

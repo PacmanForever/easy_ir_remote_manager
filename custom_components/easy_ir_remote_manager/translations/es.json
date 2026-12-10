@@ -1,24 +1,36 @@
 {
   "config": {
+    "initiate_flow": {"user": "Añadir mando"},
     "abort": {
-      "no_emitters": "No hay emisores infrarrojos disponibles. Configura primero un dispositivo IR compatible en Home Assistant; su integración debe proporcionar una entidad emisora infrared.*."
+      "no_emitters": "No hay emisores infrarrojos locales disponibles. Configura primero un dispositivo IR compatible en este Home Assistant.",
+      "no_remote_emitters": "No hay emisores infrarrojos remotos disponibles. Permite el dominio infrared en Remote Home Assistant y comprueba la conexión."
     },
     "error": {
       "required": "Este campo es obligatorio.",
-      "invalid_id": "Usa un ID inglés en minúsculas que empiece por una letra; solo se permiten letras, números y guiones bajos.",
-      "duplicate_id": "Este ID ya está en uso.",
-      "invalid_emitter": "Selecciona un emisor Infrared disponible."
+      "invalid_emitter": "Selecciona o introduce un emisor infrarrojo válido.",
+      "invalid_proxy": "Introduce una acción proxy disponible de Easy IR Remote Manager configurada en Remote Home Assistant.",
+      "invalid_command": "Los datos de señal no son válidos. Comprueba el formato y la frecuencia."
     },
     "step": {
       "user": {
         "title": "Crear un mando",
-        "description": "Configura primero un dispositivo IR compatible en Home Assistant. Su integración suele crear una entidad emisora infrared.*. Selecciona aquí esa entidad; Infrared es un componente de construcción, no un dispositivo que se añada por sí solo. Varios mandos pueden usar el mismo emisor.",
-        "data": {
-          "name": "Nombre del mando",
-          "entity_key": "ID de entidad en inglés",
-          "emitter_entity_id": "Emisor infrarrojo"
-        }
-      }
+        "menu_options": {"local": "Emisor local", "rha": "Emisor remoto mediante Remote Home Assistant"}
+      },
+      "local": {"title": "Emisor local", "description": "Selecciona un emisor infrarrojo configurado en este Home Assistant.", "data": {"name": "Nombre del mando", "emitter_entity_id": "Emisor infrarrojo"}},
+      "rha": {
+        "title": "Emisor remoto mediante Remote Home Assistant",
+        "description": "1. Instala esta integración en ambos Home Assistant y configura un mando local en la instancia que tiene el emisor.\n\n2. En esta instancia, recarga la conexión de Remote Home Assistant para actualizar los servicios remotos. Permite la entidad infrared, selecciona easy_ir_remote_manager.send_infrared entre los servicios remotos, define un prefijo como remote_ y guarda los cambios.\n\n3. Continúa para seleccionar el emisor replicado e indicar su ID original y la acción proxy. Se usará la conexión existente de Remote Home Assistant."
+      },
+      "rha_details": {
+        "title": "Seleccionar emisor remoto",
+        "description": "Usa el ID original del emisor en la otra instancia, sin el prefijo de Remote Home Assistant. Introduce el nombre completo de la acción proxy, por ejemplo easy_ir_remote_manager.remote_send_infrared.",
+        "data": {"name": "Nombre del mando", "emitter_entity_id": "Emisor replicado", "remote_emitter_entity_id": "ID del emisor en la otra instancia", "proxy_action": "Acción proxy"}
+      },
+      "catalog": {"title": "Configurar el catálogo", "description": "Añade dispositivos y comandos ahora, o finaliza y añádelos después en las opciones de la integración.", "menu_options": {"initial_device": "Añadir dispositivo", "initial_command": "Añadir comando", "finish": "Finalizar"}},
+      "initial_device": {"title": "Añadir dispositivo", "data": {"name": "Nombre del dispositivo"}},
+      "initial_command": {"title": "Seleccionar dispositivo", "data": {"device_id": "Dispositivo"}},
+      "initial_command_details": {"title": "Detalles del comando", "data": {"name": "Nombre del comando", "format": "Formato de señal"}},
+      "initial_payload": {"title": "Datos de señal", "description": "Introduce los datos de señal. Detalle de validación: {validation_error}", "data": {"payload": "Código IR o timings sin procesar", "modulation_hz": "Frecuencia de modulación (Hz)"}}
     }
   },
   "options": {
@@ -27,9 +39,9 @@
         "title": "Gestionar mando",
         "menu_options": {
           "edit_remote": "Editar mando",
-          "add_device": "Añadir grupo de dispositivos",
-          "edit_device": "Renombrar grupo de dispositivos",
-          "delete_device": "Eliminar grupo de dispositivos",
+          "add_device": "Añadir dispositivo",
+          "edit_device": "Cambiar el nombre del dispositivo",
+          "delete_device": "Eliminar dispositivo",
           "add_command": "Añadir comando",
           "edit_command": "Editar comando",
           "delete_command": "Eliminar comando"
@@ -37,44 +49,43 @@
       },
       "edit_remote": {
         "title": "Editar mando",
-        "data": {"name": "Nombre del mando", "emitter_entity_id": "Emisor infrarrojo"}
+        "data": {"name": "Nombre del mando", "emitter_entity_id": "Emisor infrarrojo", "remote_emitter_entity_id": "ID del emisor en la otra instancia", "proxy_action": "Acción proxy"}
       },
       "add_device": {
-        "title": "Añadir grupo de dispositivos",
-        "data": {"device_id": "ID del dispositivo en inglés", "name": "Nombre del dispositivo"}
+        "title": "Añadir dispositivo",
+        "data": {"name": "Nombre del dispositivo"}
       },
       "edit_device": {
-        "title": "Seleccionar grupo",
-        "data": {"device_id": "Grupo de dispositivos"}
+        "title": "Seleccionar dispositivo",
+        "data": {"device_id": "Dispositivo"}
       },
       "edit_device_name": {
-        "title": "Renombrar grupo",
+        "title": "Cambiar el nombre del dispositivo",
         "data": {"name": "Nombre del dispositivo"}
       },
       "delete_device": {
-        "title": "Seleccionar grupo",
-        "data": {"device_id": "Grupo de dispositivos"}
+        "title": "Seleccionar dispositivo",
+        "data": {"device_id": "Dispositivo"}
       },
       "delete_device_confirm": {
         "title": "Confirmar eliminación",
-        "description": "Al eliminar este grupo también se eliminan sus comandos.",
-        "data": {"confirm": "Eliminar este grupo y sus comandos"}
+        "description": "Al eliminar este dispositivo también se eliminan sus comandos.",
+        "data": {"confirm": "Eliminar este dispositivo y sus comandos"}
       },
       "add_command": {
-        "title": "Seleccionar grupo",
-        "data": {"device_id": "Grupo de dispositivos"}
+        "title": "Seleccionar dispositivo",
+        "data": {"device_id": "Dispositivo"}
       },
       "add_command_details": {
         "title": "Detalles del comando",
         "data": {
-          "command_id": "ID del comando en inglés",
           "name": "Nombre del comando",
           "format": "Formato de señal"
         }
       },
       "edit_command": {
-        "title": "Seleccionar grupo",
-        "data": {"device_id": "Grupo de dispositivos"}
+        "title": "Seleccionar dispositivo",
+        "data": {"device_id": "Dispositivo"}
       },
       "edit_command_select": {
         "title": "Seleccionar comando",
@@ -93,8 +104,8 @@
         }
       },
       "delete_command": {
-        "title": "Seleccionar grupo",
-        "data": {"device_id": "Grupo de dispositivos"}
+        "title": "Seleccionar dispositivo",
+        "data": {"device_id": "Dispositivo"}
       },
       "delete_command_select": {
         "title": "Seleccionar comando",
@@ -107,18 +118,28 @@
     },
     "error": {
       "required": "Este campo es obligatorio.",
-      "invalid_id": "Usa un ID inglés en minúsculas que empiece por una letra; solo se permiten letras, números y guiones bajos.",
-      "duplicate_id": "Este ID ya está en uso.",
+      "invalid_emitter": "Selecciona o introduce un emisor infrarrojo válido.",
+      "invalid_proxy": "Introduce una acción proxy disponible de Easy IR Remote Manager configurada en Remote Home Assistant.",
       "invalid_command": "Los datos de señal no son válidos. Comprueba el formato y la frecuencia."
     },
     "abort": {
-      "no_devices": "Crea primero un grupo de dispositivos.",
+      "no_devices": "Añade primero un dispositivo.",
       "no_commands": "Crea primero un comando."
+    }
+  },
+  "services": {
+    "send_infrared": {
+      "name": "Enviar señal infrarroja",
+      "description": "Envía un comando validado mediante un emisor infrarrojo local.",
+      "fields": {
+        "remote_emitter_entity_id": {"name": "Emisor", "description": "ID del emisor infrarrojo local."},
+        "command": {"name": "Comando", "description": "Datos del comando guardado."}
+      }
     }
   },
   "entity": {
     "remote": {
-      "remote": {"name": "Mando"}
+      "remote": {"name": "Control remoto"}
     }
   },
   "selector": {
@@ -133,9 +154,9 @@
   },
   "exceptions": {
     "emitter_unavailable": {"message": "El emisor Infrared {entity_id} no está disponible."},
-    "device_required": {"message": "Selecciona un grupo en el campo de dispositivo."},
-    "device_not_found": {"message": "El grupo {device} no existe en este mando."},
-    "command_not_found": {"message": "El comando {command} no existe en el grupo {device}."},
+    "device_required": {"message": "Selecciona un dispositivo en el campo correspondiente."},
+    "device_not_found": {"message": "El dispositivo {device} no existe en este mando."},
+    "command_not_found": {"message": "El comando {command} no existe en el dispositivo {device}."},
     "invalid_stored_command": {"message": "El comando guardado {command} no es válido: {error}"}
   }
 }
