@@ -36,6 +36,11 @@ jobs:
 
               httpx2.alias_httpx()
 
+          import homeassistant.components.logger as logger
+
+          if not hasattr(logger, "_clear_logger_overwrites"):
+              logger._clear_logger_overwrites = lambda _hass: None
+
           import pytest
 
           sys.exit(pytest.main(["-q", "tests/component"]))
