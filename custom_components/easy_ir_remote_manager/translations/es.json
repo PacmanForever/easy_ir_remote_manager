@@ -30,7 +30,7 @@
       "initial_device": {"title": "Añadir dispositivo", "data": {"name": "Nombre del dispositivo"}},
       "initial_command": {"title": "Seleccionar dispositivo", "data": {"device_id": "Dispositivo"}},
       "initial_command_details": {"title": "Detalles del comando", "data": {"name": "Nombre del comando", "format": "Formato de señal"}},
-      "initial_payload": {"title": "Datos de señal", "description": "Introduce los datos de señal. Detalle de validación: {validation_error}", "data": {"payload": "Código IR o timings sin procesar", "modulation_hz": "Frecuencia de modulación (Hz)"}}
+      "initial_payload": {"title": "Datos de señal", "description": "Introduce la señal en el formato elegido: código Pronto hexadecimal, dirección:orden NEC, timings con signo en microsegundos o código Tuya/Zosung en Base64. {validation_error}", "data": {"payload": "Datos de señal (código IR, timings o Base64)", "modulation_hz": "Frecuencia de modulación (Hz)"}}
     }
   },
   "options": {
@@ -97,9 +97,9 @@
       },
       "command_payload": {
         "title": "Datos de señal",
-        "description": "Introduce los datos para el formato seleccionado. Detalle de validación: {validation_error}",
+        "description": "Introduce la señal en el formato elegido: código Pronto hexadecimal, dirección:orden NEC, timings con signo en microsegundos o código Tuya/Zosung en Base64. {validation_error}",
         "data": {
-          "payload": "Código IR o timings sin procesar",
+          "payload": "Datos de señal (código IR, timings o Base64)",
           "modulation_hz": "Frecuencia de modulación (Hz)"
         }
       },

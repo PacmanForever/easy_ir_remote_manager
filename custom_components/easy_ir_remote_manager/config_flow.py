@@ -33,6 +33,7 @@ from .const import (
     DEFAULT_MODULATION_HZ,
     DOMAIN,
     ENTRY_TITLE_PREFIX,
+    FORMAT_PRONTO,
     SERVICE_SEND_INFRARED,
 )
 
@@ -147,22 +148,22 @@ def _command_identity_schema() -> vol.Schema:
 def _payload_schema(
     format_value: str, payload: str = "", modulation: int | None = None
 ) -> vol.Schema:
-    if modulation is None and format_value != "pronto":
+    if modulation is None and format_value != FORMAT_PRONTO:
         modulation = DEFAULT_MODULATION_HZ
-    return vol.Schema(
-        {
-            vol.Required(CONF_PAYLOAD, default=payload): selector.TextSelector(
-                selector.TextSelectorConfig(multiline=True)
-            ),
-            vol.Optional(
-                CONF_MODULATION_HZ, default=modulation
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=1, max=1_000_000, mode=selector.NumberSelectorMode.BOX
-                )
-            ),
-        }
-    )
+    fields = {
+        vol.Required(CONF_PAYLOAD, default=payload): selector.TextSelector(
+            selector.TextSelectorConfig(multiline=True)
+        )
+    }
+    if format_value != FORMAT_PRONTO:
+        fields[
+            vol.Optional(CONF_MODULATION_HZ, default=modulation)
+        ] = selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=1, max=1_000_000, mode=selector.NumberSelectorMode.BOX
+            )
+        )
+    return vol.Schema(fields)
 
 
 def _devices(entry: config_entries.ConfigEntry) -> dict[str, dict[str, Any]]:

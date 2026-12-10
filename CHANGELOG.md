@@ -1,5 +1,10 @@
 # Easy IR Remote Manager changelog
 
+## 0.2.2
+
+- Clarify signal input instructions and support format-specific payload forms correctly.
+- Fix Pronto setup so it does not request a separate modulation frequency.
+
 ## 0.2.1
 
 - Select from available Remote Home Assistant proxy actions and clarify remote emitter setup.

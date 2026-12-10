@@ -38,7 +38,7 @@
       "initial_device": {"title": "Add device", "data": {"name": "Device name"}},
       "initial_command": {"title": "Select device", "data": {"device_id": "Device"}},
       "initial_command_details": {"title": "Command details", "data": {"name": "Command name", "format": "Signal format"}},
-      "initial_payload": {"title": "Signal data", "description": "Enter the signal data. Validation detail: {validation_error}", "data": {"payload": "IR code or raw timings", "modulation_hz": "Modulation frequency (Hz)"}}
+      "initial_payload": {"title": "Signal data", "description": "Enter the signal using the selected format: Pronto hexadecimal code, NEC address:command, signed timings in microseconds, or Tuya/Zosung Base64. {validation_error}", "data": {"payload": "Signal data (IR code, timings, or Base64)", "modulation_hz": "Modulation frequency (Hz)"}}
     }
   },
   "options": {
@@ -130,9 +130,9 @@
       },
       "command_payload": {
         "title": "Signal data",
-        "description": "Enter the signal data for the selected format. Validation detail: {validation_error}",
+        "description": "Enter the signal using the selected format: Pronto hexadecimal code, NEC address:command, signed timings in microseconds, or Tuya/Zosung Base64. {validation_error}",
         "data": {
-          "payload": "IR code or raw timings",
+          "payload": "Signal data (IR code, timings, or Base64)",
           "modulation_hz": "Carrier modulation frequency (Hz)"
         }
       },

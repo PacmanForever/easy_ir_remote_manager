@@ -1,5 +1,6 @@
 """Component tests for configuration and catalog management flows."""
 
+import base64
 from unittest.mock import patch
 
 from homeassistant.config_entries import SOURCE_USER
@@ -23,9 +24,14 @@ from custom_components.easy_ir_remote_manager.const import (
     CONF_REMOTE_EMITTER_ENTITY_ID,
     CONNECTION_RHA,
     DOMAIN,
+    FORMAT_NEC,
+    FORMAT_PRONTO,
     FORMAT_RAW,
+    FORMAT_TUYA_ZOSUNG,
 )
+from custom_components.easy_ir_remote_manager.commands import build_ir_command
 from custom_components.easy_ir_remote_manager.config_flow import (
+    _payload_schema,
     _proxy_action_selector,
     _valid_proxy,
 )
@@ -161,6 +167,37 @@ def test_proxy_action_selector_lists_available_prefixed_actions(hass) -> None:
         f"{DOMAIN}.remote_send_infrared"
     ]
     assert not _valid_proxy(hass, f"{DOMAIN}.send_infrared")
+
+
+@pytest.mark.parametrize(
+    ("format_value", "payload"),
+    [
+        (FORMAT_PRONTO, "0000 006D 0001 0000 0010 0020"),
+        (FORMAT_NEC, "0x00:0xFF"),
+        (FORMAT_RAW, "9000 -4500"),
+        (
+            FORMAT_TUYA_ZOSUNG,
+            base64.b64encode(
+                bytes([0x07, 0x28, 0x23, 0x94, 0x11, 0x30, 0x02, 0x30, 0x02])
+            ).decode(),
+        ),
+    ],
+)
+def test_payload_schema_accepts_each_signal_format(
+    format_value: str, payload: str
+) -> None:
+    """Validate form defaults and parse sample data for every supported format."""
+    data = _payload_schema(format_value)({CONF_PAYLOAD: payload})
+    assert data[CONF_PAYLOAD] == payload
+
+    if format_value == FORMAT_PRONTO:
+        assert CONF_MODULATION_HZ not in data
+        modulation = None
+    else:
+        assert data[CONF_MODULATION_HZ] == 38_000.0
+        modulation = data[CONF_MODULATION_HZ]
+
+    build_ir_command(format_value, payload, modulation)
 
 
 async def test_remote_options_update_proxy_and_original_emitter(hass) -> None:

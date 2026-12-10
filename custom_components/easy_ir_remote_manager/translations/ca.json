@@ -30,7 +30,7 @@
       "initial_device": {"title": "Afegeix un dispositiu", "data": {"name": "Nom del dispositiu"}},
       "initial_command": {"title": "Selecciona un dispositiu", "data": {"device_id": "Dispositiu"}},
       "initial_command_details": {"title": "Detalls de l'ordre", "data": {"name": "Nom de l'ordre", "format": "Format del senyal"}},
-      "initial_payload": {"title": "Dades del senyal", "description": "Introdueix les dades del senyal. Detall de validació: {validation_error}", "data": {"payload": "Codi IR o timings en brut", "modulation_hz": "Freqüència de modulació (Hz)"}}
+      "initial_payload": {"title": "Dades del senyal", "description": "Introdueix el senyal en el format triat: codi Pronto hexadecimal, adreça:ordre NEC, timings signats en microsegons o codi Tuya/Zosung en Base64. {validation_error}", "data": {"payload": "Dades del senyal (codi IR, timings o Base64)", "modulation_hz": "Freqüència de modulació (Hz)"}}
     }
   },
   "options": {
@@ -97,9 +97,9 @@
       },
       "command_payload": {
         "title": "Dades del senyal",
-        "description": "Introdueix les dades del format seleccionat. Detall de validació: {validation_error}",
+        "description": "Introdueix el senyal en el format triat: codi Pronto hexadecimal, adreça:ordre NEC, timings signats en microsegons o codi Tuya/Zosung en Base64. {validation_error}",
         "data": {
-          "payload": "Codi IR o timings en brut",
+          "payload": "Dades del senyal (codi IR, timings o Base64)",
           "modulation_hz": "Freqüència de modulació (Hz)"
         }
       },
