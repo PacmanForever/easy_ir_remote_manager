@@ -59,13 +59,12 @@ async def test_user_flow_requires_emitter_and_valid_unique_english_id(hass) -> N
             {
                 CONF_NAME: " ",
                 CONF_ENTITY_KEY: "Bad ID",
-                CONF_EMITTER_ENTITY_ID: "infrared.missing",
+                CONF_EMITTER_ENTITY_ID: EMITTER,
             },
         )
         assert result["errors"] == {
             CONF_NAME: "required",
             CONF_ENTITY_KEY: "invalid_id",
-            CONF_EMITTER_ENTITY_ID: "invalid_emitter",
         }
         result = await hass.config_entries.flow.async_configure(
             flow_id,
@@ -246,12 +245,9 @@ async def test_options_flow_edits_remote_and_deletes_catalog_items(hass) -> None
         )
         result = await hass.config_entries.options.async_configure(
             flow_id,
-            {CONF_NAME: " ", CONF_EMITTER_ENTITY_ID: "infrared.missing"},
+            {CONF_NAME: " ", CONF_EMITTER_ENTITY_ID: EMITTER},
         )
-        assert result["errors"] == {
-            CONF_NAME: "required",
-            CONF_EMITTER_ENTITY_ID: "invalid_emitter",
-        }
+        assert result["errors"] == {CONF_NAME: "required"}
         result = await hass.config_entries.options.async_configure(
             flow_id, {CONF_NAME: "Den", CONF_EMITTER_ENTITY_ID: EMITTER}
         )

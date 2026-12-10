@@ -119,17 +119,16 @@ class EasyIRRemoteManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(
-        config_entry: config_entries.ConfigEntry,
+        _config_entry: config_entries.ConfigEntry,
     ) -> EasyIRRemoteManagerOptionsFlow:
         """Return the options flow."""
-        return EasyIRRemoteManagerOptionsFlow(config_entry)
+        return EasyIRRemoteManagerOptionsFlow()
 
 
 class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
     """Manage the remote settings and device/command catalog."""
 
-    def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
-        self.config_entry = config_entry
+    def __init__(self) -> None:
         self._device_id: str | None = None
         self._command_id: str | None = None
         self._command_format: str | None = None
