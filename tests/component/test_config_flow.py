@@ -31,8 +31,10 @@ from custom_components.easy_ir_remote_manager.const import (
 )
 from custom_components.easy_ir_remote_manager.commands import build_ir_command
 from custom_components.easy_ir_remote_manager.config_flow import (
+    _get_remote_emitters,
     _payload_schema,
     _proxy_action_selector,
+    _remote_emitter_selector,
     _valid_proxy,
 )
 
@@ -118,14 +120,60 @@ async def test_user_flow_creates_catalog_without_manual_ids(hass) -> None:
 
 
 async def test_remote_flow_validates_emitter_and_proxy(hass) -> None:
-    """Only accept mirrored emitters and a configured proxy action."""
+    """Derive the original emitter ID from the RHA connection prefix."""
+    rha_entry = MockConfigEntry(
+        domain="remote_homeassistant",
+        title="Emitter Home Assistant",
+        options={"entity_prefix": "ha1_"},
+    )
+    rha_entry.add_to_hass(hass)
+    other_rha_entry = MockConfigEntry(
+        domain="remote_homeassistant",
+        title="Second emitter Home Assistant",
+        options={"entity_prefix": "ha2_"},
+    )
+    other_rha_entry.add_to_hass(hass)
     registry = er.async_get(hass)
     registry.async_get_or_create(
         "infrared", "remote_homeassistant", "remote_emitter",
-        suggested_object_id="mirrored",
+        suggested_object_id="ha1_mirrored",
+        config_entry=rha_entry,
     )
-    hass.states.async_set("infrared.mirrored", "unknown", {"device_class": "emitter"})
+    registry.async_get_or_create(
+        "infrared",
+        "remote_homeassistant",
+        "other_remote_emitter",
+        suggested_object_id="ha2_mirrored",
+        config_entry=other_rha_entry,
+    )
+    hass.states.async_set(
+        "infrared.ha1_mirrored",
+        "unknown",
+        {"device_class": "emitter", "friendly_name": "Living room emitter"},
+    )
+    hass.states.async_set(
+        "infrared.ha2_mirrored",
+        "unknown",
+        {"device_class": "emitter", "friendly_name": "Living room emitter"},
+    )
     hass.services.async_register(DOMAIN, "other_send_infrared", lambda call: None)
+    remote_emitters = _get_remote_emitters(hass)
+    assert remote_emitters == {
+        "infrared.ha1_mirrored": "infrared.mirrored",
+        "infrared.ha2_mirrored": "infrared.mirrored",
+    }
+    emitter_selector = _remote_emitter_selector(hass, remote_emitters)
+    assert emitter_selector.config["options"] == [
+        {
+            "value": "infrared.ha1_mirrored",
+            "label": "Living room emitter (infrared.mirrored) - Emitter Home Assistant, ha1_",
+        },
+        {
+            "value": "infrared.ha2_mirrored",
+            "label": "Living room emitter (infrared.mirrored) - Second emitter Home Assistant, ha2_",
+        }
+    ]
+
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
     )
@@ -138,13 +186,9 @@ async def test_remote_flow_validates_emitter_and_proxy(hass) -> None:
     assert result["step_id"] == "rha_details"
     values = {
         CONF_NAME: "Remote",
-        CONF_EMITTER_ENTITY_ID: "infrared.mirrored",
-        CONF_REMOTE_EMITTER_ENTITY_ID: "invalid",
+        CONF_EMITTER_ENTITY_ID: "infrared.ha1_mirrored",
         CONF_PROXY_ACTION: f"{DOMAIN}.other_send_infrared",
     }
-    result = await hass.config_entries.flow.async_configure(flow_id, values)
-    assert result["errors"][CONF_REMOTE_EMITTER_ENTITY_ID] == "invalid_emitter"
-    values[CONF_REMOTE_EMITTER_ENTITY_ID] = "infrared.original"
     result = await hass.config_entries.flow.async_configure(flow_id, values)
     assert result["step_id"] == "catalog"
     result = await hass.config_entries.flow.async_configure(
@@ -152,7 +196,8 @@ async def test_remote_flow_validates_emitter_and_proxy(hass) -> None:
     )
     assert result["data"][CONF_CONNECTION_TYPE] == CONNECTION_RHA
     assert result["data"][CONF_PROXY_ACTION] == "other_send_infrared"
-    assert result["data"][CONF_REMOTE_EMITTER_ENTITY_ID] == "infrared.original"
+    assert result["data"][CONF_REMOTE_EMITTER_ENTITY_ID] == "infrared.mirrored"
+    assert result["data"][CONF_EMITTER_ENTITY_ID] == "infrared.ha1_mirrored"
     assert result["options"][CONF_DEVICES] == {}
 
 
@@ -202,11 +247,28 @@ def test_payload_schema_accepts_each_signal_format(
 
 async def test_remote_options_update_proxy_and_original_emitter(hass) -> None:
     """Keep remote connection settings editable after creation."""
+    rha_entry = MockConfigEntry(
+        domain="remote_homeassistant",
+        options={"entity_prefix": "ha1_"},
+    )
+    rha_entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    for object_id in ("ha1_mirrored", "ha1_new"):
+        entity_id = f"infrared.{object_id}"
+        registry.async_get_or_create(
+            "infrared",
+            "remote_homeassistant",
+            object_id,
+            suggested_object_id=object_id,
+            config_entry=rha_entry,
+        )
+        hass.states.async_set(entity_id, "unknown", {"device_class": "emitter"})
+
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={
             CONF_NAME: "Remote",
-            CONF_EMITTER_ENTITY_ID: "infrared.mirrored",
+            CONF_EMITTER_ENTITY_ID: "infrared.ha1_mirrored",
             CONF_CONNECTION_TYPE: CONNECTION_RHA,
             CONF_REMOTE_EMITTER_ENTITY_ID: "infrared.original",
             CONF_PROXY_ACTION: "source_send_infrared",
@@ -221,14 +283,11 @@ async def test_remote_options_update_proxy_and_original_emitter(hass) -> None:
     )
     values = {
         CONF_NAME: "Remote",
-        CONF_EMITTER_ENTITY_ID: "infrared.mirrored",
-        CONF_REMOTE_EMITTER_ENTITY_ID: "bad",
+        CONF_EMITTER_ENTITY_ID: "infrared.ha1_new",
         CONF_PROXY_ACTION: f"{DOMAIN}.new_send_infrared",
     }
-    result = await hass.config_entries.options.async_configure(flow_id, values)
-    assert result["errors"] == {CONF_REMOTE_EMITTER_ENTITY_ID: "invalid_emitter"}
-    values[CONF_REMOTE_EMITTER_ENTITY_ID] = "infrared.new"
     await hass.config_entries.options.async_configure(flow_id, values)
+    assert entry.options[CONF_EMITTER_ENTITY_ID] == "infrared.ha1_new"
     assert entry.options[CONF_REMOTE_EMITTER_ENTITY_ID] == "infrared.new"
     assert entry.options[CONF_PROXY_ACTION] == "new_send_infrared"
 

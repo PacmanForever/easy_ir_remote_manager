@@ -19,12 +19,12 @@
       "local": {"title": "Local emitter", "description": "Select an infrared emitter configured on this Home Assistant instance.", "data": {"name": "Remote name", "emitter_entity_id": "Infrared emitter"}},
       "rha": {
         "title": "Remote emitter via Remote Home Assistant",
-        "description": "1. Install this integration on both instances and configure a local remote on the instance with the emitter.\n\n2. On the catalog instance (HA2), allow the infrared entity. If easy_ir_remote_manager.send_infrared is missing from remote services, reload the Remote Home Assistant integration on HA2 to refresh the list. Allow that action under remote services. Remote Home Assistant applies the connection's configured service prefix to all forwarded services. For example, with the prefix remote_, the proxy action is easy_ir_remote_manager.remote_send_infrared.\n\n3. Select the mirrored emitter and enter its original entity ID from HA1, plus the full proxy action name."
+        "description": "1. Install this integration on both Home Assistant instances and configure a local remote on the remote HA, the instance connected to the physical emitter.\n\n2. On the local HA, which hosts the catalog, allow the infrared entity. If easy_ir_remote_manager.send_infrared is missing from remote services, reload the Remote Home Assistant integration on the local HA to refresh the list. Allow that action under remote services. Remote Home Assistant applies the connection's configured service prefix to all forwarded services. For example, with the prefix remote_, the proxy action is easy_ir_remote_manager.remote_send_infrared.\n\n3. Select the mirrored emitter. Its option shows the original entity ID, derived automatically from that Remote Home Assistant connection's entity prefix. Then select the available prefixed proxy action."
       },
       "rha_details": {
         "title": "Select the remote emitter",
-        "description": "Enter the emitter entity ID exactly as shown on HA1, the instance connected to the physical emitter, for example infrared.broadlink_living_room. Do not use the mirrored entity ID shown on HA2. Select the available prefixed proxy action, for example easy_ir_remote_manager.remote_send_infrared.",
-        "data": {"name": "Remote name", "emitter_entity_id": "Mirrored emitter", "remote_emitter_entity_id": "Original emitter entity ID on HA1", "proxy_action": "Available proxy action"}
+        "description": "Select the mirrored emitter. Its option shows the original entity ID from the remote HA, derived automatically from that Remote Home Assistant connection's entity prefix. Select the available prefixed proxy action, for example easy_ir_remote_manager.remote_send_infrared.",
+        "data": {"name": "Remote name", "emitter_entity_id": "Mirrored emitter (original ID shown)", "proxy_action": "Available proxy action"}
       },
       "catalog": {"title": "Set up the catalog", "description": "Add devices and commands now, or finish and add them later in the integration options.", "menu_options": {"initial_device": "Add device", "initial_command": "Add command", "finish": "Finish"}},
       "initial_device": {"title": "Add device", "data": {"name": "Device name"}},
@@ -52,7 +52,6 @@
         "data": {
           "name": "Remote name",
           "emitter_entity_id": "Infrared emitter",
-          "remote_emitter_entity_id": "Original emitter entity ID on HA1",
           "proxy_action": "Available proxy action"
         }
       },

@@ -54,16 +54,36 @@ def _get_emitters(hass) -> list[str]:
     return sorted(infrared.async_get_emitters(hass))
 
 
-def _get_remote_emitters(hass) -> list[str]:
-    """Find emitter states mirrored by Remote Home Assistant."""
+def _get_remote_emitters(hass) -> dict[str, str]:
+    """Map mirrored infrared emitter IDs to their original remote IDs."""
     registry = er.async_get(hass)
-    return sorted(
-        state.entity_id
-        for state in hass.states.async_all("infrared")
-        if state.attributes.get("device_class") == "emitter"
-        and (entry := registry.async_get(state.entity_id)) is not None
-        and entry.platform == "remote_homeassistant"
-    )
+    emitters: dict[str, str] = {}
+    for state in hass.states.async_all("infrared"):
+        if state.attributes.get("device_class") != "emitter":
+            continue
+        registry_entry = registry.async_get(state.entity_id)
+        if (
+            registry_entry is None
+            or registry_entry.platform != "remote_homeassistant"
+            or not registry_entry.config_entry_id
+        ):
+            continue
+        remote_entry = hass.config_entries.async_get_entry(
+            registry_entry.config_entry_id
+        )
+        if remote_entry is None or remote_entry.domain != "remote_homeassistant":
+            continue
+
+        prefix = str(remote_entry.options.get("entity_prefix") or "").lower()
+        domain, object_id = state.entity_id.split(".", 1)
+        if prefix:
+            if not object_id.startswith(prefix):
+                continue
+            object_id = object_id[len(prefix) :]
+        original_entity_id = f"{domain}.{object_id}"
+        if valid_entity_id(original_entity_id):
+            emitters[state.entity_id] = original_entity_id
+    return dict(sorted(emitters.items()))
 
 
 def _entity_selector(entity_ids: list[str]) -> selector.EntitySelector:
@@ -72,6 +92,50 @@ def _entity_selector(entity_ids: list[str]) -> selector.EntitySelector:
             domain="infrared",
             include_entities=entity_ids,
             multiple=False,
+        )
+    )
+
+
+def _remote_emitter_selector(
+    hass, emitters: dict[str, str]
+) -> selector.SelectSelector:
+    """Select a mirrored emitter and show its derived original entity ID."""
+    registry = er.async_get(hass)
+    options = []
+    for mirrored_id, original_id in sorted(emitters.items()):
+        state = hass.states.get(mirrored_id)
+        name = (
+            state.attributes.get("friendly_name", mirrored_id)
+            if state is not None
+            else mirrored_id
+        )
+        registry_entry = registry.async_get(mirrored_id)
+        remote_entry = (
+            hass.config_entries.async_get_entry(registry_entry.config_entry_id)
+            if registry_entry is not None and registry_entry.config_entry_id
+            else None
+        )
+        connection_name = remote_entry.title if remote_entry is not None else ""
+        prefix = (
+            str(remote_entry.options.get("entity_prefix") or "")
+            if remote_entry is not None
+            else ""
+        )
+        source = ", ".join(part for part in (connection_name, prefix) if part)
+        options.append(
+            selector.SelectOptionDict(
+                value=mirrored_id,
+                label=(
+                    f"{name} ({original_id}) - {source}"
+                    if source
+                    else f"{name} ({original_id})"
+                ),
+            )
+        )
+    return selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=options,
+            mode=selector.SelectSelectorMode.DROPDOWN,
         )
     )
 
@@ -233,27 +297,26 @@ class EasyIRRemoteManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.FlowResult:
         """Configure an emitter mirrored through Remote Home Assistant."""
-        emitters = _get_remote_emitters(self.hass)
-        if not emitters:
+        remote_emitters = _get_remote_emitters(self.hass)
+        if not remote_emitters:
             return self.async_abort(reason="no_remote_emitters")
         errors: dict[str, str] = {}
         if user_input is not None:
             name = user_input[CONF_NAME].strip()
-            remote_id = user_input[CONF_REMOTE_EMITTER_ENTITY_ID].strip().lower()
+            mirrored_id = user_input[CONF_EMITTER_ENTITY_ID]
+            remote_id = remote_emitters.get(mirrored_id)
             action = user_input[CONF_PROXY_ACTION].strip().lower()
             if not name:
                 errors[CONF_NAME] = "required"
-            if user_input[CONF_EMITTER_ENTITY_ID] not in emitters:
+            if remote_id is None:
                 errors[CONF_EMITTER_ENTITY_ID] = "invalid_emitter"
-            if not valid_entity_id(remote_id) or not remote_id.startswith("infrared."):
-                errors[CONF_REMOTE_EMITTER_ENTITY_ID] = "invalid_emitter"
             if not _valid_proxy(self.hass, action):
                 errors[CONF_PROXY_ACTION] = "invalid_proxy"
             if not errors:
                 self._data = {
                     CONF_NAME: name,
                     CONF_CONNECTION_TYPE: CONNECTION_RHA,
-                    CONF_EMITTER_ENTITY_ID: user_input[CONF_EMITTER_ENTITY_ID],
+                    CONF_EMITTER_ENTITY_ID: mirrored_id,
                     CONF_REMOTE_EMITTER_ENTITY_ID: remote_id,
                     CONF_PROXY_ACTION: action.removeprefix(f"{DOMAIN}."),
                 }
@@ -263,8 +326,9 @@ class EasyIRRemoteManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_NAME): selector.TextSelector(),
-                    vol.Required(CONF_EMITTER_ENTITY_ID): _entity_selector(emitters),
-                    vol.Required(CONF_REMOTE_EMITTER_ENTITY_ID): selector.TextSelector(),
+                    vol.Required(
+                        CONF_EMITTER_ENTITY_ID
+                    ): _remote_emitter_selector(self.hass, remote_emitters),
                     vol.Required(CONF_PROXY_ACTION): _proxy_action_selector(self.hass),
                 }
             ),
@@ -415,8 +479,14 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
         current_emitter = self.config_entry.options.get(
             CONF_EMITTER_ENTITY_ID, self.config_entry.data[CONF_EMITTER_ENTITY_ID]
         )
+        remote_emitters = _get_remote_emitters(self.hass) if remote else {}
+        if remote and current_emitter not in remote_emitters:
+            remote_emitters[current_emitter] = self.config_entry.options.get(
+                CONF_REMOTE_EMITTER_ENTITY_ID,
+                self.config_entry.data[CONF_REMOTE_EMITTER_ENTITY_ID],
+            )
         emitters = sorted(
-            set(_get_remote_emitters(self.hass) if remote else _get_emitters(self.hass))
+            set(remote_emitters if remote else _get_emitters(self.hass))
             | {current_emitter}
         )
         errors: dict[str, str] = {}
@@ -427,12 +497,14 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
             if user_input[CONF_EMITTER_ENTITY_ID] not in emitters:
                 errors[CONF_EMITTER_ENTITY_ID] = "invalid_emitter"
             if remote:
-                remote_id = user_input[CONF_REMOTE_EMITTER_ENTITY_ID].strip().lower()
+                remote_id = remote_emitters.get(user_input[CONF_EMITTER_ENTITY_ID])
                 action = user_input[CONF_PROXY_ACTION].strip().lower()
-                if not valid_entity_id(remote_id) or not remote_id.startswith(
-                    "infrared."
+                if (
+                    remote_id is None
+                    or not valid_entity_id(remote_id)
+                    or not remote_id.startswith("infrared.")
                 ):
-                    errors[CONF_REMOTE_EMITTER_ENTITY_ID] = "invalid_emitter"
+                    errors[CONF_EMITTER_ENTITY_ID] = "invalid_emitter"
                 if not _valid_proxy(self.hass, action):
                     errors[CONF_PROXY_ACTION] = "invalid_proxy"
             if not errors:
@@ -453,18 +525,13 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
             ): selector.TextSelector(),
             vol.Required(
                 CONF_EMITTER_ENTITY_ID, default=current_emitter
-            ): _entity_selector(emitters),
+            ): (
+                _remote_emitter_selector(self.hass, remote_emitters)
+                if remote
+                else _entity_selector(emitters)
+            ),
         }
         if remote:
-            fields[
-                vol.Required(
-                    CONF_REMOTE_EMITTER_ENTITY_ID,
-                    default=self.config_entry.options.get(
-                        CONF_REMOTE_EMITTER_ENTITY_ID,
-                        self.config_entry.data[CONF_REMOTE_EMITTER_ENTITY_ID],
-                    ),
-                )
-            ] = selector.TextSelector()
             fields[
                 vol.Required(
                     CONF_PROXY_ACTION,

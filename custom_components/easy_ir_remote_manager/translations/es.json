@@ -19,12 +19,12 @@
       "local": {"title": "Emisor local", "description": "Selecciona un emisor infrarrojo configurado en este Home Assistant.", "data": {"name": "Nombre del mando", "emitter_entity_id": "Emisor infrarrojo"}},
       "rha": {
         "title": "Emisor remoto mediante Remote Home Assistant",
-        "description": "1. Instala esta integración en ambos Home Assistant y configura un mando local en la instancia con el emisor.\n\n2. En la instancia del catálogo (HA2), permite la entidad infrared. Si easy_ir_remote_manager.send_infrared no aparece entre los servicios remotos, recarga allí la integración Remote Home Assistant para actualizar la lista. Permite esa acción entre los servicios remotos. Remote Home Assistant aplica a todos los servicios reenviados el prefijo configurado para la conexión. Por ejemplo, con el prefijo remote_, la acción proxy es easy_ir_remote_manager.remote_send_infrared.\n\n3. Selecciona el emisor replicado e introduce el ID original de HA1 y el nombre completo de la acción proxy."
+        "description": "1. Instala esta integración en ambos Home Assistant y configura un mando local en el HA remoto, la instancia conectada al emisor físico.\n\n2. En el HA local, donde está el catálogo, permite la entidad infrared. Si easy_ir_remote_manager.send_infrared no aparece entre los servicios remotos, recarga allí la integración Remote Home Assistant para actualizar la lista. Permite esa acción entre los servicios remotos. Remote Home Assistant aplica a todos los servicios reenviados el prefijo configurado para la conexión. Por ejemplo, con el prefijo remote_, la acción proxy es easy_ir_remote_manager.remote_send_infrared.\n\n3. Selecciona el emisor replicado. La opción muestra el ID original, calculado automáticamente a partir del prefijo de entidad de esa conexión Remote Home Assistant. Después, selecciona la acción proxy con prefijo disponible."
       },
       "rha_details": {
         "title": "Seleccionar emisor remoto",
-        "description": "Introduce el entity_id del emisor exactamente como aparece en HA1, la instancia conectada al emisor físico, por ejemplo infrared.broadlink_living_room. No uses el entity_id replicado que se muestra en HA2. Selecciona la acción proxy con prefijo disponible, por ejemplo easy_ir_remote_manager.remote_send_infrared.",
-        "data": {"name": "Nombre del mando", "emitter_entity_id": "Emisor replicado", "remote_emitter_entity_id": "ID original del emisor en HA1", "proxy_action": "Acción proxy disponible"}
+        "description": "Selecciona el emisor replicado. La opción muestra el ID original del emisor en el HA remoto, calculado automáticamente a partir del prefijo de entidad de esa conexión Remote Home Assistant. Selecciona la acción proxy con prefijo disponible, por ejemplo easy_ir_remote_manager.remote_send_infrared.",
+        "data": {"name": "Nombre del mando", "emitter_entity_id": "Emisor replicado (se muestra el ID original)", "proxy_action": "Acción proxy disponible"}
       },
       "catalog": {"title": "Configurar el catálogo", "description": "Añade dispositivos y comandos ahora, o finaliza y añádelos después en las opciones de la integración.", "menu_options": {"initial_device": "Añadir dispositivo", "initial_command": "Añadir comando", "finish": "Finalizar"}},
       "initial_device": {"title": "Añadir dispositivo", "data": {"name": "Nombre del dispositivo"}},
@@ -49,7 +49,7 @@
       },
       "edit_remote": {
         "title": "Editar mando",
-        "data": {"name": "Nombre del mando", "emitter_entity_id": "Emisor infrarrojo", "remote_emitter_entity_id": "ID original del emisor en HA1", "proxy_action": "Acción proxy disponible"}
+        "data": {"name": "Nombre del mando", "emitter_entity_id": "Emisor infrarrojo", "proxy_action": "Acción proxy disponible"}
       },
       "add_device": {
         "title": "Añadir dispositivo",
@@ -79,6 +79,7 @@
       "add_command_details": {
         "title": "Detalles del comando",
         "data": {
+          "command_id": "Identificador del comando (en inglés)",
           "name": "Nombre del comando",
           "format": "Formato de señal"
         }

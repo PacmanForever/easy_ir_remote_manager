@@ -48,12 +48,12 @@ Each saved command also creates a Home Assistant button entity, named after its 
 
 To keep the catalog on one Home Assistant while using an emitter connected to another:
 
-HA1 is the instance connected to the physical emitter. HA2 is the instance hosting the catalog and using the mirrored emitter.
+The **remote HA** is the instance connected to the physical emitter. The **local HA** is the instance hosting the catalog and using the mirrored emitter.
 
 1. Install this integration on both instances. On the instance with the emitter, configure at least one local remote so its `easy_ir_remote_manager.send_infrared` action is registered.
 2. Connect the instances with Remote Home Assistant. On the catalog instance, allow the `infrared` domain or the emitter entity in its filters.
 3. On the emitter instance, make sure `easy_ir_remote_manager.send_infrared` is available. On the catalog (destination) instance, reload the Remote Home Assistant integration to refresh its list of remote services. Then open **Settings > Devices & services > Integrations > Remote Home Assistant > Configure** (or the integration's options) and allow `easy_ir_remote_manager.send_infrared` under remote services. Remote Home Assistant applies the connection's configured service prefix to all forwarded services. For example, if that prefix is `remote_`, the proxy action is `easy_ir_remote_manager.remote_send_infrared`. Save the options; you do not need to create the proxy action manually.
-4. Add an Easy IR Remote Manager remote on HA2 and choose **Remote emitter via Remote Home Assistant**. Select the mirrored emitter. For its original entity ID, enter the ID exactly as shown on HA1, for example `infrared.broadlink_living_room`. Do not enter the mirrored entity ID shown on HA2. Select the available proxy action from the list of prefixed Remote Home Assistant services.
+4. Add an Easy IR Remote Manager remote on the local HA and choose **Remote emitter via Remote Home Assistant**. Select the mirrored emitter from the list. Its option shows the original entity ID, which is derived automatically from the entity prefix configured for that Remote Home Assistant connection. Then select the available proxy action from the list of prefixed Remote Home Assistant services.
 
 The original entity ID may differ from the mirrored ID if Remote Home Assistant adds an entity prefix. The proxy action and original entity ID must refer to the same remote instance as the selected emitter. The connection and emitter instance must be available to transmit. Transmission errors from the proxied action are reported to the caller.
 

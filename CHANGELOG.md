@@ -1,5 +1,10 @@
 # Easy IR Remote Manager changelog
 
+## 0.2.3
+
+- Select mirrored emitters with their original IDs derived from the associated Remote Home Assistant connection, supporting multiple remote instances.
+- Clarify local and remote Home Assistant terminology in setup documentation and translations.
+
 ## 0.2.2
 
 - Clarify signal input instructions and support format-specific payload forms correctly.
