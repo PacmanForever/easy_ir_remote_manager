@@ -1,5 +1,10 @@
 # Easy IR Remote Manager changelog
 
+## 0.2.4
+
+- Detect mirrored emitters from multiple Remote Home Assistant connections without relying on entity registry config-entry IDs.
+- Clarify the missing-emitter message and keep component tests compatible with recent Home Assistant DeviceInfo changes.
+
 ## 0.2.3
 
 - Select mirrored emitters with their original IDs derived from the associated Remote Home Assistant connection, supporting multiple remote instances.

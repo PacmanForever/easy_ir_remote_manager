@@ -3,7 +3,7 @@
     "initiate_flow": {"user": "Añadir mando"},
     "abort": {
       "no_emitters": "No hay emisores infrarrojos locales disponibles. Configura primero un dispositivo IR compatible en este Home Assistant.",
-      "no_remote_emitters": "No hay emisores infrarrojos remotos disponibles. Permite el dominio infrared en Remote Home Assistant y comprueba la conexión."
+      "no_remote_emitters": "No se han encontrado emisores infrarrojos replicados en el HA local. Comprueba que las entidades infrared estén incluidas y sean visibles desde las conexiones Remote Home Assistant configuradas."
     },
     "error": {
       "required": "Este campo es obligatorio.",

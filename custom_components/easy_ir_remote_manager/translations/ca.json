@@ -3,7 +3,7 @@
     "initiate_flow": {"user": "Afegeix comandament"},
     "abort": {
       "no_emitters": "No hi ha emissors d'infrarojos locals disponibles. Configura primer un dispositiu IR compatible en aquest Home Assistant.",
-      "no_remote_emitters": "No hi ha emissors d'infrarojos remots disponibles. Permet el domini infrared a Remote Home Assistant i comprova que la connexió funcioni."
+      "no_remote_emitters": "No s'han trobat emissors d'infrarojos replicats a l'HA local. Comprova que les entitats infrared estiguin incloses i siguin visibles des de les connexions Remote Home Assistant configurades."
     },
     "error": {
       "required": "Aquest camp és obligatori.",

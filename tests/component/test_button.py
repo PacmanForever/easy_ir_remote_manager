@@ -67,8 +67,15 @@ async def test_setup_creates_named_button_with_shared_device_info(hass, entry) -
     button = added[0]
     assert button.name == "Television - Power"
     assert button.unique_id == f"{entry.entry_id}_television_power"
-    assert button.device_info["identifiers"] == {(DOMAIN, entry.entry_id)}
-    assert button.device_info["name"] == "Living room"
+    device_info = button.device_info
+    if isinstance(device_info, dict):
+        identifiers = device_info["identifiers"]
+        name = device_info["name"]
+    else:
+        identifiers = device_info.identifiers
+        name = device_info.name
+    assert identifiers == {(DOMAIN, entry.entry_id)}
+    assert name == "Living room"
 
 
 async def test_setup_removes_registry_buttons_missing_from_catalog(hass, entry) -> None:

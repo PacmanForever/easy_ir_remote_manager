@@ -3,7 +3,7 @@
     "initiate_flow": {"user": "Add remote"},
     "abort": {
       "no_emitters": "No local infrared emitters are available. First set up a compatible IR device in Home Assistant.",
-      "no_remote_emitters": "No remote infrared emitters are available. In Remote Home Assistant, allow the infrared domain and check that the remote instance is connected."
+      "no_remote_emitters": "No mirrored infrared emitters were found on the local Home Assistant. Check that the infrared entities are included and visible from the configured Remote Home Assistant connections."
     },
     "error": {
       "required": "This field is required.",

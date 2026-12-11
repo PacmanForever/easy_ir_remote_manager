@@ -54,6 +54,26 @@ def _get_emitters(hass) -> list[str]:
     return sorted(infrared.async_get_emitters(hass))
 
 
+def _remote_entry_for_emitter(hass, entity_id: str, registry_entry):
+    """Find which Remote Home Assistant connection created a mirrored entity."""
+    if registry_entry.config_entry_id:
+        remote_entry = hass.config_entries.async_get_entry(
+            registry_entry.config_entry_id
+        )
+        if remote_entry is not None and remote_entry.domain == "remote_homeassistant":
+            return remote_entry
+
+    unique_id_suffix = f"_{entity_id}".lower()
+    matches = [
+        entry
+        for entry in hass.config_entries.async_entries("remote_homeassistant")
+        if entry.unique_id
+        and registry_entry.unique_id.lower()
+        == f"{entry.unique_id[:16]}{unique_id_suffix}".lower()
+    ]
+    return matches[0] if len(matches) == 1 else None
+
+
 def _get_remote_emitters(hass) -> dict[str, str]:
     """Map mirrored infrared emitter IDs to their original remote IDs."""
     registry = er.async_get(hass)
@@ -65,13 +85,12 @@ def _get_remote_emitters(hass) -> dict[str, str]:
         if (
             registry_entry is None
             or registry_entry.platform != "remote_homeassistant"
-            or not registry_entry.config_entry_id
         ):
             continue
-        remote_entry = hass.config_entries.async_get_entry(
-            registry_entry.config_entry_id
+        remote_entry = _remote_entry_for_emitter(
+            hass, state.entity_id, registry_entry
         )
-        if remote_entry is None or remote_entry.domain != "remote_homeassistant":
+        if remote_entry is None:
             continue
 
         prefix = str(remote_entry.options.get("entity_prefix") or "").lower()
@@ -111,8 +130,8 @@ def _remote_emitter_selector(
         )
         registry_entry = registry.async_get(mirrored_id)
         remote_entry = (
-            hass.config_entries.async_get_entry(registry_entry.config_entry_id)
-            if registry_entry is not None and registry_entry.config_entry_id
+            _remote_entry_for_emitter(hass, mirrored_id, registry_entry)
+            if registry_entry is not None
             else None
         )
         connection_name = remote_entry.title if remote_entry is not None else ""

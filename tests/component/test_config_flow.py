@@ -124,27 +124,29 @@ async def test_remote_flow_validates_emitter_and_proxy(hass) -> None:
     rha_entry = MockConfigEntry(
         domain="remote_homeassistant",
         title="Emitter Home Assistant",
+        unique_id="remote_one_instance",
         options={"entity_prefix": "ha1_"},
     )
     rha_entry.add_to_hass(hass)
     other_rha_entry = MockConfigEntry(
         domain="remote_homeassistant",
         title="Second emitter Home Assistant",
+        unique_id="remote_two_instance",
         options={"entity_prefix": "ha2_"},
     )
     other_rha_entry.add_to_hass(hass)
     registry = er.async_get(hass)
     registry.async_get_or_create(
-        "infrared", "remote_homeassistant", "remote_emitter",
+        "infrared",
+        "remote_homeassistant",
+        f"{rha_entry.unique_id[:16]}_infrared.ha1_mirrored",
         suggested_object_id="ha1_mirrored",
-        config_entry=rha_entry,
     )
     registry.async_get_or_create(
         "infrared",
         "remote_homeassistant",
-        "other_remote_emitter",
+        f"{other_rha_entry.unique_id[:16]}_infrared.ha2_mirrored",
         suggested_object_id="ha2_mirrored",
-        config_entry=other_rha_entry,
     )
     hass.states.async_set(
         "infrared.ha1_mirrored",
@@ -249,6 +251,7 @@ async def test_remote_options_update_proxy_and_original_emitter(hass) -> None:
     """Keep remote connection settings editable after creation."""
     rha_entry = MockConfigEntry(
         domain="remote_homeassistant",
+        unique_id="remote_options_instance",
         options={"entity_prefix": "ha1_"},
     )
     rha_entry.add_to_hass(hass)
@@ -258,9 +261,8 @@ async def test_remote_options_update_proxy_and_original_emitter(hass) -> None:
         registry.async_get_or_create(
             "infrared",
             "remote_homeassistant",
-            object_id,
+            f"{rha_entry.unique_id[:16]}_infrared.{object_id}",
             suggested_object_id=object_id,
-            config_entry=rha_entry,
         )
         hass.states.async_set(entity_id, "unknown", {"device_class": "emitter"})
 
