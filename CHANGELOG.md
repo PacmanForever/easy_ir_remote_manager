@@ -1,5 +1,10 @@
 # Easy IR Remote Manager changelog
 
+## 0.2.7
+
+- Accept command display names without regard to capitalization when sending commands.
+- Report an error when a display name matches multiple commands.
+
 ## 0.2.6
 
 - Combine command name and signal editing into a single form.

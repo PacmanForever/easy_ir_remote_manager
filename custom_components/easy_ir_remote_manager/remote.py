@@ -124,6 +124,28 @@ class EasyIRRemoteManagerRemote(InfraredEmitterConsumerEntity, RemoteEntity):
         for command_id in command_ids:
             record = records.get(command_id)
             if record is None:
+                matching_records = [
+                    item
+                    for item in records.values()
+                    if (
+                        isinstance(command_id, str)
+                        and isinstance(item, dict)
+                        and isinstance(item.get(CONF_NAME), str)
+                        and item[CONF_NAME].casefold() == command_id.casefold()
+                    )
+                ]
+                if len(matching_records) == 1:
+                    record = matching_records[0]
+                elif len(matching_records) > 1:
+                    raise HomeAssistantError(
+                        translation_domain=DOMAIN,
+                        translation_key="command_name_ambiguous",
+                        translation_placeholders={
+                            "command": str(command_id),
+                            "device": str(device_id),
+                        },
+                    )
+            if record is None:
                 raise HomeAssistantError(
                     translation_domain=DOMAIN,
                     translation_key="command_not_found",

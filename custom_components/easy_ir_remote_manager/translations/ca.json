@@ -157,6 +157,7 @@
     "device_required": {"message": "Selecciona un dispositiu al camp corresponent."},
     "device_not_found": {"message": "El dispositiu {device} no existeix en aquest comandament."},
     "command_not_found": {"message": "L'ordre {command} no existeix al dispositiu {device}."},
+    "command_name_ambiguous": {"message": "El nom de l'ordre {command} correspon a diverses ordres del dispositiu {device}."},
     "invalid_stored_command": {"message": "L'ordre desada {command} no és vàlida: {error}"}
   }
 }

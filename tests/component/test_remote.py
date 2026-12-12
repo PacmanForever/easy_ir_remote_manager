@@ -79,6 +79,36 @@ async def test_remote_rejects_unknown_command(hass, entry) -> None:
         await remote.async_send_command(command=["volume_up"], device="television")
 
 
+async def test_remote_resolves_renamed_command_by_display_name(hass, entry) -> None:
+    """Allow the current display name when sending a command by name."""
+    remote = EasyIRRemoteManagerRemote(entry)
+    remote.hass = hass
+    command_record = entry.options[CONF_DEVICES]["television"][CONF_COMMANDS]["power"]
+    command_record[CONF_NAME] = "Refreda"
+
+    with patch(
+        "custom_components.easy_ir_remote_manager.remote.async_transmit_command",
+        new_callable=AsyncMock,
+    ) as transmit:
+        await remote.async_send_command(command=["rEfReDa"], device="television")
+
+    transmit.assert_awaited_once()
+    assert transmit.await_args.args[-1] == command_record
+
+
+async def test_remote_rejects_ambiguous_command_display_name(hass, entry) -> None:
+    """Avoid choosing arbitrarily when multiple commands share a name."""
+    remote = EasyIRRemoteManagerRemote(entry)
+    remote.hass = hass
+    commands = entry.options[CONF_DEVICES]["television"][CONF_COMMANDS]
+    commands["power_2"] = {**commands["power"], CONF_NAME: "Power"}
+
+    with pytest.raises(HomeAssistantError) as error:
+        await remote.async_send_command(command=["Power"], device="television")
+
+    assert error.value.translation_key == "command_name_ambiguous"
+
+
 async def test_remote_uses_native_infrared_consumer_api(hass, entry) -> None:
     """Delegate the actual transmission to HA's Infrared helper."""
     remote = EasyIRRemoteManagerRemote(entry)

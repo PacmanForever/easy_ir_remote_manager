@@ -157,6 +157,7 @@
     "device_required": {"message": "Selecciona un dispositivo en el campo correspondiente."},
     "device_not_found": {"message": "El dispositivo {device} no existe en este mando."},
     "command_not_found": {"message": "El comando {command} no existe en el dispositivo {device}."},
+    "command_name_ambiguous": {"message": "El nombre del comando {command} coincide con varios comandos del dispositivo {device}."},
     "invalid_stored_command": {"message": "El comando guardado {command} no es válido: {error}"}
   }
 }

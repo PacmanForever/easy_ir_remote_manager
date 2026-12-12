@@ -201,6 +201,9 @@
     "command_not_found": {
       "message": "Command {command} does not exist on device {device}."
     },
+    "command_name_ambiguous": {
+      "message": "Command name {command} matches multiple commands on device {device}."
+    },
     "invalid_stored_command": {
       "message": "Stored command {command} is invalid: {error}"
     }
