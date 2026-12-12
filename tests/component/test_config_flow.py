@@ -389,19 +389,26 @@ async def test_options_flow_adds_and_edits_device_and_command(hass) -> None:
     await hass.config_entries.options.async_configure(
         flow_id, {CONF_DEVICE_ID: "television"}
     )
-    await hass.config_entries.options.async_configure(
+    result = await hass.config_entries.options.async_configure(
         flow_id, {CONF_COMMAND_ID: "power"}
     )
-    result = await hass.config_entries.options.async_configure(
-        flow_id, {CONF_NAME: " "}
-    )
-    assert result["errors"][CONF_NAME] == "required"
-    await hass.config_entries.options.async_configure(
-        flow_id, {CONF_NAME: "Power toggle"}
-    )
+    assert result["step_id"] == "command_payload"
     result = await hass.config_entries.options.async_configure(
         flow_id,
-        {CONF_PAYLOAD: "560 -560", CONF_MODULATION_HZ: 38_000},
+        {
+            CONF_NAME: " ",
+            CONF_PAYLOAD: "560 -560",
+            CONF_MODULATION_HZ: 38_000,
+        },
+    )
+    assert result["errors"][CONF_NAME] == "required"
+    result = await hass.config_entries.options.async_configure(
+        flow_id,
+        {
+            CONF_NAME: "Power toggle",
+            CONF_PAYLOAD: "560 -560",
+            CONF_MODULATION_HZ: 38_000,
+        },
     )
     assert result["type"] == "create_entry"
     updated = entry.options[CONF_DEVICES]["television"][CONF_COMMANDS]["power"]

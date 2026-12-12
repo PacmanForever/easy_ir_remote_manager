@@ -120,16 +120,11 @@
           "command_id": "Command"
         }
       },
-      "edit_command_details": {
-        "title": "Edit command details",
-        "data": {
-          "name": "Command name"
-        }
-      },
       "command_payload": {
         "title": "Signal data",
         "description": "Paste the IR code, timings, or Base64 value. The format is detected automatically. {validation_error}",
         "data": {
+          "name": "Command name",
           "payload": "Signal data (IR code, timings, or Base64)",
           "modulation_hz": "Carrier modulation frequency (Hz)",
           "format": "Signal format (if needed)"

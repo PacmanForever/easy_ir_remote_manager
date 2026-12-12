@@ -92,14 +92,11 @@
         "title": "Selecciona una ordre",
         "data": {"command_id": "Ordre"}
       },
-      "edit_command_details": {
-        "title": "Edita els detalls",
-        "data": {"name": "Nom de l'ordre"}
-      },
       "command_payload": {
         "title": "Dades del senyal",
         "description": "Enganxa el codi IR, els timings o el codi Base64. El format es detecta automàticament. {validation_error}",
         "data": {
+          "name": "Nom de l'ordre",
           "payload": "Dades del senyal (codi IR, timings o Base64)",
           "modulation_hz": "Freqüència de modulació (Hz)",
           "format": "Format del senyal (si cal)"

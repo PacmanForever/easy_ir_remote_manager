@@ -226,6 +226,7 @@ def _payload_schema(
     modulation: int | None = None,
     *,
     include_format: bool = False,
+    name: str | None = None,
 ) -> vol.Schema:
     if modulation is None:
         modulation = DEFAULT_MODULATION_HZ
@@ -239,6 +240,8 @@ def _payload_schema(
             )
         ),
     }
+    if name is not None:
+        fields[vol.Required(CONF_NAME, default=name)] = selector.TextSelector()
     if include_format:
         fields[vol.Required(CONF_FORMAT)] = selector.SelectSelector(
             selector.SelectSelectorConfig(
@@ -492,6 +495,7 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
         self._device_id: str | None = None
         self._command_id: str | None = None
         self._format_detection_failed = False
+        self._editing_command = False
 
     def _save(self, options: dict[str, Any]) -> config_entries.FlowResult:
         return self.async_create_entry(title="", data=options)
@@ -751,6 +755,7 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
                 errors[CONF_NAME] = "required"
             if not errors:
                 self._format_detection_failed = False
+                self._editing_command = False
                 self._command_id = _new_key(
                     user_input[CONF_NAME].strip(),
                     _devices(self.config_entry)[self._device_id][CONF_COMMANDS],
@@ -798,7 +803,13 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
         commands = _devices(self.config_entry)[self._device_id][CONF_COMMANDS]
         if user_input is not None:
             self._command_id = user_input[CONF_COMMAND_ID]
-            return await self.async_step_edit_command_details()
+            self._pending_command = {
+                CONF_NAME: commands[self._command_id][CONF_NAME],
+                CONF_COMMAND_ID: self._command_id,
+            }
+            self._format_detection_failed = False
+            self._editing_command = True
+            return await self.async_step_command_payload()
         return self.async_show_form(
             step_id="edit_command_select",
             data_schema=vol.Schema(
@@ -806,41 +817,9 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
             ),
         )
 
-    async def async_step_edit_command_details(
-        self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.FlowResult:
-        """Update an existing command."""
-        assert self._device_id is not None
-        assert self._command_id is not None
-        command = _devices(self.config_entry)[self._device_id][CONF_COMMANDS][
-            self._command_id
-        ]
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            if not user_input[CONF_NAME].strip():
-                errors[CONF_NAME] = "required"
-            if not errors:
-                self._format_detection_failed = False
-                self._pending_command = dict(user_input)
-                self._pending_command[CONF_COMMAND_ID] = self._command_id
-                return await self.async_step_command_payload(existing=True)
-        return self.async_show_form(
-            step_id="edit_command_details",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_NAME, default=command[CONF_NAME]
-                    ): selector.TextSelector(),
-                }
-            ),
-            errors=errors,
-        )
-
     async def async_step_command_payload(
         self,
         user_input: dict[str, Any] | None = None,
-        *,
-        existing: bool = False,
     ) -> config_entries.FlowResult:
         """Collect signal data and save the command."""
         assert self._device_id is not None
@@ -850,19 +829,25 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
             payload = user_input[CONF_PAYLOAD].strip()
             modulation = user_input.get(CONF_MODULATION_HZ)
             command_format = user_input.get(CONF_FORMAT)
-            try:
-                if command_format is None:
-                    command_format = detect_command_format(payload, modulation)
-                else:
-                    build_ir_command(command_format, payload, modulation)
-            except (TypeError, ValueError, KeyError) as err:
-                errors["base"] = (
-                    "invalid_command"
-                    if CONF_FORMAT in user_input
-                    else "format_not_detected"
-                )
-                self._validation_error = str(err)
-                self._format_detection_failed = True
+            command_name = pending[CONF_NAME].strip()
+            if self._editing_command:
+                command_name = user_input.get(CONF_NAME, command_name).strip()
+                if not command_name:
+                    errors[CONF_NAME] = "required"
+            if not errors:
+                try:
+                    if command_format is None:
+                        command_format = detect_command_format(payload, modulation)
+                    else:
+                        build_ir_command(command_format, payload, modulation)
+                except (TypeError, ValueError, KeyError) as err:
+                    errors["base"] = (
+                        "invalid_command"
+                        if CONF_FORMAT in user_input
+                        else "format_not_detected"
+                    )
+                    self._validation_error = str(err)
+                    self._format_detection_failed = True
             if not errors:
                 command_id = self._command_id
                 assert command_id is not None
@@ -870,7 +855,7 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
                 device = dict(devices[self._device_id])
                 commands = dict(device[CONF_COMMANDS])
                 commands[command_id] = {
-                    CONF_NAME: pending[CONF_NAME].strip(),
+                    CONF_NAME: command_name,
                     CONF_FORMAT: command_format,
                     CONF_PAYLOAD: payload,
                     CONF_MODULATION_HZ: (
@@ -887,7 +872,7 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
 
         default_payload = ""
         default_modulation = DEFAULT_MODULATION_HZ
-        if existing and self._device_id in _devices(self.config_entry):
+        if self._editing_command and self._device_id in _devices(self.config_entry):
             current = _devices(self.config_entry)[self._device_id][CONF_COMMANDS].get(
                 self._command_id, {}
             )
@@ -909,6 +894,15 @@ class EasyIRRemoteManagerOptionsFlow(config_entries.OptionsFlow):
                     else default_modulation
                 ),
                 include_format=self._format_detection_failed,
+                name=(
+                    (
+                        user_input.get(CONF_NAME, pending.get(CONF_NAME, ""))
+                        if user_input
+                        else pending.get(CONF_NAME, "")
+                    )
+                    if self._editing_command
+                    else None
+                ),
             ),
             errors=errors,
             description_placeholders={

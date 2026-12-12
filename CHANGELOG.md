@@ -1,5 +1,9 @@
 # Easy IR Remote Manager changelog
 
+## 0.2.6
+
+- Combine command name and signal editing into a single form.
+
 ## 0.2.5
 
 - Detect and validate infrared command formats automatically, with manual format selection when detection is inconclusive.

@@ -92,14 +92,11 @@
         "title": "Seleccionar comando",
         "data": {"command_id": "Comando"}
       },
-      "edit_command_details": {
-        "title": "Editar detalles",
-        "data": {"name": "Nombre del comando"}
-      },
       "command_payload": {
         "title": "Datos de señal",
         "description": "Pega el código IR, los timings o el valor Base64. El formato se detecta automáticamente. {validation_error}",
         "data": {
+          "name": "Nombre del comando",
           "payload": "Datos de señal (código IR, timings o Base64)",
           "modulation_hz": "Frecuencia de modulación (Hz)",
           "format": "Formato de señal (si es necesario)"
