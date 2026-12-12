@@ -9,7 +9,8 @@
       "required": "Este campo es obligatorio.",
       "invalid_emitter": "Selecciona o introduce un emisor infrarrojo válido.",
       "invalid_proxy": "Introduce una acción proxy disponible de Easy IR Remote Manager configurada en Remote Home Assistant.",
-      "invalid_command": "Los datos de señal no son válidos. Comprueba el formato y la frecuencia."
+      "invalid_command": "Los datos de señal no son válidos. Comprueba el formato y la frecuencia.",
+      "format_not_detected": "No se ha podido reconocer el formato. Selecciónalo manualmente y comprueba los datos."
     },
     "step": {
       "user": {
@@ -29,8 +30,8 @@
       "catalog": {"title": "Configurar el catálogo", "description": "Añade dispositivos y comandos ahora, o finaliza y añádelos después en las opciones de la integración.", "menu_options": {"initial_device": "Añadir dispositivo", "initial_command": "Añadir comando", "finish": "Finalizar"}},
       "initial_device": {"title": "Añadir dispositivo", "data": {"name": "Nombre del dispositivo"}},
       "initial_command": {"title": "Seleccionar dispositivo", "data": {"device_id": "Dispositivo"}},
-      "initial_command_details": {"title": "Detalles del comando", "data": {"name": "Nombre del comando", "format": "Formato de señal"}},
-      "initial_payload": {"title": "Datos de señal", "description": "Introduce la señal en el formato elegido: código Pronto hexadecimal, dirección:orden NEC, timings con signo en microsegundos o código Tuya/Zosung en Base64. {validation_error}", "data": {"payload": "Datos de señal (código IR, timings o Base64)", "modulation_hz": "Frecuencia de modulación (Hz)"}}
+      "initial_command_details": {"title": "Detalles del comando", "data": {"name": "Nombre del comando"}},
+      "initial_payload": {"title": "Datos de señal", "description": "Pega el código IR, los timings o el valor Base64. El formato se detecta automáticamente. {validation_error}", "data": {"payload": "Datos de señal (código IR, timings o Base64)", "modulation_hz": "Frecuencia de modulación (Hz)", "format": "Formato de señal (si es necesario)"}}
     }
   },
   "options": {
@@ -80,8 +81,7 @@
         "title": "Detalles del comando",
         "data": {
           "command_id": "Identificador del comando (en inglés)",
-          "name": "Nombre del comando",
-          "format": "Formato de señal"
+          "name": "Nombre del comando"
         }
       },
       "edit_command": {
@@ -94,14 +94,15 @@
       },
       "edit_command_details": {
         "title": "Editar detalles",
-        "data": {"name": "Nombre del comando", "format": "Formato de señal"}
+        "data": {"name": "Nombre del comando"}
       },
       "command_payload": {
         "title": "Datos de señal",
-        "description": "Introduce la señal en el formato elegido: código Pronto hexadecimal, dirección:orden NEC, timings con signo en microsegundos o código Tuya/Zosung en Base64. {validation_error}",
+        "description": "Pega el código IR, los timings o el valor Base64. El formato se detecta automáticamente. {validation_error}",
         "data": {
           "payload": "Datos de señal (código IR, timings o Base64)",
-          "modulation_hz": "Frecuencia de modulación (Hz)"
+          "modulation_hz": "Frecuencia de modulación (Hz)",
+          "format": "Formato de señal (si es necesario)"
         }
       },
       "delete_command": {
@@ -121,7 +122,8 @@
       "required": "Este campo es obligatorio.",
       "invalid_emitter": "Selecciona o introduce un emisor infrarrojo válido.",
       "invalid_proxy": "Introduce una acción proxy disponible de Easy IR Remote Manager configurada en Remote Home Assistant.",
-      "invalid_command": "Los datos de señal no son válidos. Comprueba el formato y la frecuencia."
+      "invalid_command": "Los datos de señal no son válidos. Comprueba el formato y la frecuencia.",
+      "format_not_detected": "No se ha podido reconocer el formato. Selecciónalo manualmente y comprueba los datos."
     },
     "abort": {
       "no_devices": "Añade primero un dispositivo.",

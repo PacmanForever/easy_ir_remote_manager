@@ -7,10 +7,12 @@ import pytest
 from custom_components.easy_ir_remote_manager.commands import (
     RawTimingCommand,
     build_ir_command,
+    detect_command_format,
     decode_tuya_zosung,
     validate_command_record,
 )
 from custom_components.easy_ir_remote_manager.const import (
+    FORMAT_NEC,
     FORMAT_PRONTO,
     FORMAT_RAW,
     FORMAT_TUYA_ZOSUNG,
@@ -148,6 +150,31 @@ def test_build_tuya_zosung_command_uses_known_carrier_default() -> None:
     assert isinstance(command, RawTimingCommand)
     assert command.modulation == 38_000
     assert command.get_raw_timings() == [9000, -4500, 560, -560]
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected_format"),
+    [
+        ("0000 006D 0001 0000 0010 0020", FORMAT_PRONTO),
+        ("0x20:0x10", FORMAT_NEC),
+        ("9000 -4500 560 -560", FORMAT_RAW),
+        (
+            base64.b64encode(
+                bytes([0x07, 0x28, 0x23, 0x94, 0x11, 0x30, 0x02, 0x30, 0x02])
+            ).decode(),
+            FORMAT_TUYA_ZOSUNG,
+        ),
+    ],
+)
+def test_detect_command_format(payload: str, expected_format: str) -> None:
+    """Recognize each supported signal representation from its content."""
+    assert detect_command_format(payload) == expected_format
+
+
+def test_detect_command_format_rejects_unrecognized_signal() -> None:
+    """Require manual format selection when no parser accepts the signal."""
+    with pytest.raises(ValueError, match="could not be detected"):
+        detect_command_format("not a supported signal")
 
 
 def test_translations_have_no_literal_jinja_delimiters() -> None:

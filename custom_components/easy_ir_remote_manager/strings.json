@@ -9,7 +9,8 @@
       "required": "This field is required.",
       "invalid_emitter": "Select or enter a valid Infrared emitter.",
       "invalid_proxy": "Enter an available Easy IR Remote Manager proxy action configured in Remote Home Assistant.",
-      "invalid_command": "The signal data is invalid. Check its format and frequency."
+      "invalid_command": "The signal data is invalid. Check its format and frequency.",
+      "format_not_detected": "The format could not be recognized. Select it manually and check the signal data."
     },
     "step": {
       "user": {
@@ -37,8 +38,8 @@
       },
       "initial_device": {"title": "Add device", "data": {"name": "Device name"}},
       "initial_command": {"title": "Select device", "data": {"device_id": "Device"}},
-      "initial_command_details": {"title": "Command details", "data": {"name": "Command name", "format": "Signal format"}},
-      "initial_payload": {"title": "Signal data", "description": "Enter the signal using the selected format: Pronto hexadecimal code, NEC address:command, signed timings in microseconds, or Tuya/Zosung Base64. {validation_error}", "data": {"payload": "Signal data (IR code, timings, or Base64)", "modulation_hz": "Modulation frequency (Hz)"}}
+      "initial_command_details": {"title": "Command details", "data": {"name": "Command name"}},
+      "initial_payload": {"title": "Signal data", "description": "Paste the IR code, timings, or Base64 value. The format is detected automatically. {validation_error}", "data": {"payload": "Signal data (IR code, timings, or Base64)", "modulation_hz": "Modulation frequency (Hz)", "format": "Signal format (if needed)"}}
     }
   },
   "options": {
@@ -104,8 +105,7 @@
         "title": "Command details",
         "data": {
           "command_id": "English command ID",
-          "name": "Command name",
-          "format": "Signal format"
+          "name": "Command name"
         }
       },
       "edit_command": {
@@ -123,16 +123,16 @@
       "edit_command_details": {
         "title": "Edit command details",
         "data": {
-          "name": "Command name",
-          "format": "Signal format"
+          "name": "Command name"
         }
       },
       "command_payload": {
         "title": "Signal data",
-        "description": "Enter the signal using the selected format: Pronto hexadecimal code, NEC address:command, signed timings in microseconds, or Tuya/Zosung Base64. {validation_error}",
+        "description": "Paste the IR code, timings, or Base64 value. The format is detected automatically. {validation_error}",
         "data": {
           "payload": "Signal data (IR code, timings, or Base64)",
-          "modulation_hz": "Carrier modulation frequency (Hz)"
+          "modulation_hz": "Carrier modulation frequency (Hz)",
+          "format": "Signal format (if needed)"
         }
       },
       "delete_command": {
@@ -158,7 +158,8 @@
       "required": "This field is required.",
       "invalid_emitter": "Select or enter a valid Infrared emitter.",
       "invalid_proxy": "Enter an available Easy IR Remote Manager proxy action configured in Remote Home Assistant.",
-      "invalid_command": "The signal data is invalid. Check its format and modulation frequency."
+      "invalid_command": "The signal data is invalid. Check its format and modulation frequency.",
+      "format_not_detected": "The format could not be recognized. Select it manually and check the signal data."
     },
     "abort": {
       "no_devices": "Add a device first.",

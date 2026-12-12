@@ -1,5 +1,10 @@
 # Easy IR Remote Manager changelog
 
+## 0.2.5
+
+- Detect and validate infrared command formats automatically, with manual format selection when detection is inconclusive.
+- Simplify command entry and document the supported formats and modulation defaults.
+
 ## 0.2.4
 
 - Detect mirrored emitters from multiple Remote Home Assistant connections without relying on entity registry config-entry IDs.

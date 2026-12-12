@@ -29,7 +29,10 @@ from custom_components.easy_ir_remote_manager.const import (
     FORMAT_RAW,
     FORMAT_TUYA_ZOSUNG,
 )
-from custom_components.easy_ir_remote_manager.commands import build_ir_command
+from custom_components.easy_ir_remote_manager.commands import (
+    build_ir_command,
+    detect_command_format,
+)
 from custom_components.easy_ir_remote_manager.config_flow import (
     _get_remote_emitters,
     _payload_schema,
@@ -99,14 +102,19 @@ async def test_user_flow_creates_catalog_without_manual_ids(hass) -> None:
         await hass.config_entries.flow.async_configure(flow_id, {"next_step_id": "initial_command"})
         await hass.config_entries.flow.async_configure(flow_id, {CONF_DEVICE_ID: "television"})
         await hass.config_entries.flow.async_configure(
-            flow_id, {CONF_NAME: "Power", CONF_FORMAT: FORMAT_RAW}
+            flow_id, {CONF_NAME: "Power"}
         )
         result = await hass.config_entries.flow.async_configure(
             flow_id, {CONF_PAYLOAD: "9000 4500", CONF_MODULATION_HZ: 38_000}
         )
-        assert result["errors"]["base"] == "invalid_command"
+        assert result["errors"]["base"] == "format_not_detected"
         await hass.config_entries.flow.async_configure(
-            flow_id, {CONF_PAYLOAD: "9000 -4500", CONF_MODULATION_HZ: 38_000}
+            flow_id,
+            {
+                CONF_FORMAT: FORMAT_RAW,
+                CONF_PAYLOAD: "9000 -4500",
+                CONF_MODULATION_HZ: 38_000,
+            },
         )
         result = await hass.config_entries.flow.async_configure(
             flow_id, {"next_step_id": "finish"}
@@ -233,17 +241,12 @@ def test_proxy_action_selector_lists_available_prefixed_actions(hass) -> None:
 def test_payload_schema_accepts_each_signal_format(
     format_value: str, payload: str
 ) -> None:
-    """Validate form defaults and parse sample data for every supported format."""
-    data = _payload_schema(format_value)({CONF_PAYLOAD: payload})
+    """Validate the automatic signal form and parse every supported format."""
+    data = _payload_schema()({CONF_PAYLOAD: payload})
     assert data[CONF_PAYLOAD] == payload
-
-    if format_value == FORMAT_PRONTO:
-        assert CONF_MODULATION_HZ not in data
-        modulation = None
-    else:
-        assert data[CONF_MODULATION_HZ] == 38_000.0
-        modulation = data[CONF_MODULATION_HZ]
-
+    assert data[CONF_MODULATION_HZ] == 38_000.0
+    modulation = data[CONF_MODULATION_HZ]
+    assert detect_command_format(payload, modulation) == format_value
     build_ir_command(format_value, payload, modulation)
 
 
@@ -338,25 +341,26 @@ async def test_options_flow_adds_and_edits_device_and_command(hass) -> None:
     )
     result = await hass.config_entries.options.async_configure(
         flow_id,
-        {CONF_NAME: " ", CONF_FORMAT: FORMAT_RAW},
+        {CONF_NAME: " "},
     )
     assert result["errors"][CONF_NAME] == "required"
     result = await hass.config_entries.options.async_configure(
         flow_id,
-        {
-            CONF_NAME: "Power",
-            CONF_FORMAT: FORMAT_RAW,
-        },
+        {CONF_NAME: "Power"},
     )
     assert result["type"] == "form"
     result = await hass.config_entries.options.async_configure(
         flow_id,
         {CONF_PAYLOAD: "9000 4500", CONF_MODULATION_HZ: 38_000},
     )
-    assert result["errors"]["base"] == "invalid_command"
+    assert result["errors"]["base"] == "format_not_detected"
     result = await hass.config_entries.options.async_configure(
         flow_id,
-        {CONF_PAYLOAD: "9000 -4500 560 -560", CONF_MODULATION_HZ: 38_000},
+        {
+            CONF_FORMAT: FORMAT_RAW,
+            CONF_PAYLOAD: "9000 -4500 560 -560",
+            CONF_MODULATION_HZ: 38_000,
+        },
     )
     assert result["type"] == "create_entry"
     command = entry.options[CONF_DEVICES]["television"][CONF_COMMANDS]["power"]
@@ -393,7 +397,7 @@ async def test_options_flow_adds_and_edits_device_and_command(hass) -> None:
     )
     assert result["errors"][CONF_NAME] == "required"
     await hass.config_entries.options.async_configure(
-        flow_id, {CONF_NAME: "Power toggle", CONF_FORMAT: FORMAT_RAW}
+        flow_id, {CONF_NAME: "Power toggle"}
     )
     result = await hass.config_entries.options.async_configure(
         flow_id,
@@ -486,7 +490,7 @@ async def test_options_flow_edits_remote_and_deletes_catalog_items(hass) -> None
     )
     await hass.config_entries.options.async_configure(
         flow_id,
-        {CONF_NAME: "Power", CONF_FORMAT: FORMAT_RAW},
+        {CONF_NAME: "Power"},
     )
     await hass.config_entries.options.async_configure(
         flow_id, {CONF_PAYLOAD: "9000 -4500", CONF_MODULATION_HZ: 38_000}
@@ -572,7 +576,7 @@ async def test_options_flow_generates_unique_command_keys(
     )
     result = await hass.config_entries.options.async_configure(
         flow_id,
-        {CONF_NAME: "Power", CONF_FORMAT: FORMAT_RAW},
+        {CONF_NAME: "Power"},
     )
     await hass.config_entries.options.async_configure(
         flow_id, {CONF_PAYLOAD: "9000 -4500", CONF_MODULATION_HZ: 38_000}

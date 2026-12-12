@@ -59,7 +59,7 @@ The original entity ID may differ from the mirrored ID if Remote Home Assistant 
 
 ## Command input formats
 
-These are the command representations this integration accepts and converts into Home Assistant Infrared commands. They are not a list of supported IR emitters or a guarantee that every emitter supports every command type.
+Paste the signal and the integration detects and validates its format automatically. If it cannot identify one unambiguously, the form asks you to select the format manually. These are the command representations this integration accepts and converts into Home Assistant Infrared commands. They are not a list of supported IR emitters or a guarantee that every emitter supports every command type.
 
 | Input format | Value to enter | Conversion performed |
 | --- | --- | --- |

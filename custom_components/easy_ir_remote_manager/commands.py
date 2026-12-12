@@ -11,6 +11,7 @@ from homeassistant.components.infrared import InfraredCommand
 from infrared_protocols.commands.nec import NECCommand
 
 from .const import (
+    COMMAND_FORMATS,
     DEFAULT_MODULATION_HZ,
     FORMAT_NEC,
     FORMAT_PRONTO,
@@ -179,6 +180,25 @@ def build_ir_command(
             _parse_frequency(modulation_hz, default=DEFAULT_MODULATION_HZ),
         )
     raise ValueError(f"Unsupported IR command format: {command_format}")
+
+
+def detect_command_format(payload: str, modulation_hz: Any = None) -> str:
+    """Return the single supported format that parses the supplied signal."""
+    if modulation_hz is None:
+        modulation_hz = DEFAULT_MODULATION_HZ
+    matches: list[str] = []
+    for command_format in COMMAND_FORMATS:
+        try:
+            build_ir_command(command_format, payload, modulation_hz)
+        except (TypeError, ValueError, KeyError):
+            continue
+        matches.append(command_format)
+
+    if len(matches) == 1:
+        return matches[0]
+    if matches:
+        raise ValueError("The signal matches multiple formats")
+    raise ValueError("The signal format could not be detected")
 
 
 def validate_command_record(record: dict[str, Any]) -> InfraredCommand:
