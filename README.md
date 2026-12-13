@@ -42,7 +42,7 @@ Copy `custom_components/easy_ir_remote_manager` into the `custom_components` dir
 
 Multiple remotes may use the same emitter. Home Assistant generates the remote entity ID. Add one device entry for each appliance you control, such as a television or air conditioner, then add that appliance's IR commands. Device and command keys are generated from their names and remain stable when renamed. Find these keys in the remote entity's `catalog` attribute under **Developer Tools > States** when using them in automations.
 
-Each saved command also creates a Home Assistant button entity, named after its appliance and command, under the remote's virtual device. Press a button to test or send that command directly. The `remote` entity remains available for `remote.send_command` automations and for sending multiple commands with repeats or delays.
+Each saved command also creates a Home Assistant button entity, named after its appliance and command, under the remote's virtual device. Press a button to test or send that command directly. The `remote` entity remains available for `remote.send_command` automations and for sending multiple commands with repeats or delays. Its `on` state means the command remote is ready, not that any controlled appliance is on.
 
 ### Remote Home Assistant
 

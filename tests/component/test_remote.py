@@ -208,7 +208,9 @@ async def test_home_assistant_generates_entity_id_for_new_remote(
     hass.states.async_set("infrared.living_room", "unknown")
     assert await async_setup_component(hass, DOMAIN, {})
     await hass.async_block_till_done()
-    assert hass.states.get("remote.living_room") is not None
+    remote_state = hass.states.get("remote.living_room")
+    assert remote_state is not None
+    assert remote_state.state == "on"
     integration = await async_get_integration(hass, DOMAIN)
     descriptions = await hass.async_add_executor_job(_load_services_file, integration)
     assert "send_infrared" in descriptions

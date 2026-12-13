@@ -52,6 +52,7 @@ class EasyIRRemoteManagerRemote(InfraredEmitterConsumerEntity, RemoteEntity):
     _attr_has_entity_name = False
     _attr_translation_key = "remote"
     _attr_should_poll = False
+    _attr_is_on = True
     _attr_supported_features = RemoteEntityFeature.DELETE_COMMAND
 
     def __init__(self, entry: ConfigEntry) -> None:
