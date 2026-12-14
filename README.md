@@ -1,14 +1,14 @@
 # Easy IR Remote Manager
 
-[![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPacmanForever%2Feasy_ir_remote_manager%2Fmain%2Fcustom_components%2Feasy_ir_remote_manager%2Fmanifest.json&query=%24.version&prefix=v&label=version)](https://github.com/PacmanForever/easy_ir_remote_manager/releases)
+[![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPacmanForever%2Feasy_ir_remote_manager%2Fmain%2Fcustom_components%2Feasy_ir_remote_manager%2Fmanifest.json&query=%24.version&prefix=v&label=Version)](https://github.com/PacmanForever/easy_ir_remote_manager/releases)
 [![Unit Tests](https://img.shields.io/github/actions/workflow/status/PacmanForever/easy_ir_remote_manager/tests.yml?branch=main&job=Unit%20tests&label=Unit%20Tests)](https://github.com/PacmanForever/easy_ir_remote_manager/actions/workflows/tests.yml)
 [![Component Tests](https://img.shields.io/github/actions/workflow/status/PacmanForever/easy_ir_remote_manager/tests.yml?branch=main&job=Component%20tests&label=Component%20Tests)](https://github.com/PacmanForever/easy_ir_remote_manager/actions/workflows/tests.yml)
-[![HACS Validation Tests](https://github.com/PacmanForever/easy_ir_remote_manager/actions/workflows/hacs.yml/badge.svg?branch=main)](https://github.com/PacmanForever/easy_ir_remote_manager/actions/workflows/hacs.yml)
-[![HA Validation Tests](https://github.com/PacmanForever/easy_ir_remote_manager/actions/workflows/hassfest.yml/badge.svg?branch=main)](https://github.com/PacmanForever/easy_ir_remote_manager/actions/workflows/hassfest.yml)
-[![License](https://img.shields.io/github/license/PacmanForever/easy_ir_remote_manager?label=GPLv3)](LICENSE)
-[![Coverage](https://img.shields.io/badge/coverage-%3E%3D95%25-brightgreen)](https://github.com/PacmanForever/easy_ir_remote_manager/actions/workflows/tests.yml)
-[![Home Assistant](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPacmanForever%2Feasy_ir_remote_manager%2Fmain%2Fdocs%2Fhome_assistant_compatibility.json&query=%24.tested_version&suffix=%20tested&label=home%20assistant&color=blue)](https://github.com/PacmanForever/easy_ir_remote_manager/actions/workflows/daily-ha.yml)
-[![Daily HA compatibility](https://github.com/PacmanForever/easy_ir_remote_manager/actions/workflows/daily-ha.yml/badge.svg?branch=main)](https://github.com/PacmanForever/easy_ir_remote_manager/actions/workflows/daily-ha.yml)
+[![HACS Validation](https://img.shields.io/github/actions/workflow/status/PacmanForever/easy_ir_remote_manager/hacs.yml?branch=main&label=HACS%20Validation)](https://github.com/PacmanForever/easy_ir_remote_manager/actions/workflows/hacs.yml)
+[![Hassfest Validation](https://img.shields.io/github/actions/workflow/status/PacmanForever/easy_ir_remote_manager/hassfest.yml?branch=main&label=Hassfest%20Validation)](https://github.com/PacmanForever/easy_ir_remote_manager/actions/workflows/hassfest.yml)
+[![License](https://img.shields.io/github/license/PacmanForever/easy_ir_remote_manager?label=License)](LICENSE)
+[![Coverage](https://img.shields.io/badge/coverage-%3E%3D95%25-brightgreen?label=Coverage)](https://github.com/PacmanForever/easy_ir_remote_manager/actions/workflows/tests.yml)
+[![Home Assistant](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPacmanForever%2Feasy_ir_remote_manager%2Fmain%2Fdocs%2Fhome_assistant_compatibility.json&query=%24.tested_version&suffix=%20tested&label=Home%20Assistant&color=blue)](https://github.com/PacmanForever/easy_ir_remote_manager/actions/workflows/daily-ha.yml)
+[![Daily Home Assistant Compatibility](https://img.shields.io/github/actions/workflow/status/PacmanForever/easy_ir_remote_manager/daily-ha.yml?branch=main&label=Daily%20Home%20Assistant%20Compatibility)](https://github.com/PacmanForever/easy_ir_remote_manager/actions/workflows/daily-ha.yml)
 
 Create named Home Assistant remotes, group commands by device, and send those commands through an existing native Infrared emitter. Your IR hardware may be connected to Home Assistant through MQTT, Zigbee2MQTT, ZHA, or another integration, provided that setup exposes a native `infrared.*` emitter entity.
 
