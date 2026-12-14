@@ -62,6 +62,12 @@ To look up the stable device and command keys, open **Developer Tools > States**
 
 To keep the catalog on one Home Assistant while using an emitter connected to another:
 
+The setup flow asks which emitter type to use, then shows the steps for configuring Remote Home Assistant:
+
+![Choose between a local emitter and a Remote Home Assistant emitter](docs/easy-ir-remote-manager-connection-type.png)
+
+![Remote Home Assistant setup instructions in the configuration flow](docs/easy-ir-remote-manager-rha-setup.png)
+
 The **remote HA** is the instance connected to the physical emitter. The **local HA** is the instance hosting the catalog and using the mirrored emitter.
 
 1. Install this integration on both instances. On the instance with the emitter, configure at least one local remote so its `easy_ir_remote_manager.send_infrared` action is registered.
