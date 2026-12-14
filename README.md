@@ -44,11 +44,11 @@ Multiple remotes may use the same emitter. Home Assistant generates the remote e
 
 Each saved command also creates a Home Assistant button entity, named after its appliance and command, under the remote's virtual device. Press a button to test or send that command directly. The `remote` entity remains available for `remote.send_command` automations and for sending multiple commands with repeats or delays. Its `on` state means the command remote is ready, not that any controlled appliance is on.
 
-Integration overview with one remote and two configured command buttons:
+Integration overview with two configured remotes:
 
-![Easy IR Remote Manager integration page with a configured remote and two commands](docs/easy-ir-remote-manager-integration.png)
+![Easy IR Remote Manager integration page showing two configured remotes](docs/easy-ir-remote-manager-integration.png)
 
-Device page showing those commands:
+Device page showing the Power and Volume Up commands on Living Room Remote:
 
 ![Easy IR Remote Manager device with television Power and Volume Up buttons](docs/easy-ir-remote-manager-device.png)
 
