@@ -44,9 +44,13 @@ Multiple remotes may use the same emitter. Home Assistant generates the remote e
 
 Each saved command also creates a Home Assistant button entity, named after its appliance and command, under the remote's virtual device. Press a button to test or send that command directly. The `remote` entity remains available for `remote.send_command` automations and for sending multiple commands with repeats or delays. Its `on` state means the command remote is ready, not that any controlled appliance is on.
 
-Example device page:
+Integration overview with one remote and two configured command buttons:
 
-![Easy IR Remote Manager device with sample television and air-conditioner buttons](docs/easy-ir-remote-manager-device.png)
+![Easy IR Remote Manager integration page with a configured remote and two commands](docs/easy-ir-remote-manager-integration.png)
+
+Device page showing those commands:
+
+![Easy IR Remote Manager device with television Power and Volume Up buttons](docs/easy-ir-remote-manager-device.png)
 
 These screenshots use Home Assistant's built-in `kitchen_sink` simulated emitter and example commands. They do not use physical IR hardware or transmit IR signals.
 
