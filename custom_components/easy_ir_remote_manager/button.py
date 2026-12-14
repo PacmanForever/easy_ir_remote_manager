@@ -21,6 +21,8 @@ from .const import (
     CONF_EMITTER_ENTITY_ID,
     CONF_NAME,
     DOMAIN,
+    MANUFACTURER,
+    MODEL,
 )
 from .transmit import async_transmit_command
 
@@ -106,7 +108,8 @@ class EasyIRCommandButton(InfraredEmitterConsumerEntity, ButtonEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=remote_name,
-            manufacturer="Easy IR Remote Manager",
+            manufacturer=MANUFACTURER,
+            model=MODEL,
         )
 
     async def async_press(self) -> None:

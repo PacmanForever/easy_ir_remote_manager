@@ -22,6 +22,8 @@ CONF_REMOTE_EMITTER_ENTITY_ID: Final = "remote_emitter_entity_id"
 CONF_PROXY_ACTION: Final = "proxy_action"
 
 ENTRY_TITLE_PREFIX: Final = "Control IR"
+MANUFACTURER: Final = "@pacmanforever"
+MODEL: Final = "Easy IR Remote Manager"
 
 CONNECTION_LOCAL: Final = "local"
 CONNECTION_RHA: Final = "rha"

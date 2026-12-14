@@ -24,8 +24,24 @@ from custom_components.easy_ir_remote_manager.const import (
     CONNECTION_RHA,
     DOMAIN,
     FORMAT_RAW,
+    MANUFACTURER,
+    MODEL,
 )
 from custom_components.easy_ir_remote_manager.remote import EasyIRRemoteManagerRemote
+
+
+def test_remote_has_sibling_style_device_info(entry) -> None:
+    """Expose the owner and model on the shared virtual remote device."""
+    device_info = EasyIRRemoteManagerRemote(entry).device_info
+
+    if isinstance(device_info, dict):
+        assert device_info["name"] == "Living room"
+        assert device_info["manufacturer"] == MANUFACTURER
+        assert device_info["model"] == MODEL
+    else:
+        assert device_info.name == "Living room"
+        assert device_info.manufacturer == MANUFACTURER
+        assert device_info.model == MODEL
 
 
 @pytest.fixture

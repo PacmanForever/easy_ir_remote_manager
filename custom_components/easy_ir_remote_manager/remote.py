@@ -31,6 +31,8 @@ from .const import (
     CONF_ENTITY_KEY,
     CONF_NAME,
     DOMAIN,
+    MANUFACTURER,
+    MODEL,
 )
 
 from .transmit import async_transmit_command
@@ -66,7 +68,8 @@ class EasyIRRemoteManagerRemote(InfraredEmitterConsumerEntity, RemoteEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=self._remote_name,
-            manufacturer="Easy IR Remote Manager",
+            manufacturer=MANUFACTURER,
+            model=MODEL,
         )
 
     @property

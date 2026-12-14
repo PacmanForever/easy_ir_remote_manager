@@ -1,5 +1,9 @@
 # Easy IR Remote Manager changelog
 
+## 0.2.9
+
+- Add manufacturer and model metadata to the configured remote device and its command buttons.
+
 ## 0.2.8
 
 - Show configured remotes as on when available, clarifying that this indicates readiness to send commands and not the state of the controlled appliance.

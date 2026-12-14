@@ -27,6 +27,8 @@ from custom_components.easy_ir_remote_manager.const import (
     CONNECTION_RHA,
     DOMAIN,
     FORMAT_RAW,
+    MANUFACTURER,
+    MODEL,
 )
 
 
@@ -71,11 +73,17 @@ async def test_setup_creates_named_button_with_shared_device_info(hass, entry) -
     if isinstance(device_info, dict):
         identifiers = device_info["identifiers"]
         name = device_info["name"]
+        manufacturer = device_info["manufacturer"]
+        model = device_info["model"]
     else:
         identifiers = device_info.identifiers
         name = device_info.name
+        manufacturer = device_info.manufacturer
+        model = device_info.model
     assert identifiers == {(DOMAIN, entry.entry_id)}
     assert name == "Living room"
+    assert manufacturer == MANUFACTURER
+    assert model == MODEL
 
 
 async def test_setup_removes_registry_buttons_missing_from_catalog(hass, entry) -> None:
