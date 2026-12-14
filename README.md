@@ -81,6 +81,8 @@ The original entity ID may differ from the mirrored ID if Remote Home Assistant 
 
 Paste the signal and the integration detects and validates its format automatically. If it cannot identify one unambiguously, the form asks you to select the format manually. These are the command representations this integration accepts and converts into Home Assistant Infrared commands. They are not a list of supported IR emitters or a guarantee that every emitter supports every command type.
 
+IR codes must be captured in advance using an IR transceiver that supports receiving, either the same device used for transmission or a separate one. Easy IR Remote Manager does not read or learn IR signals itself; it only accepts code data in the supported formats below and sends it through the configured emitter.
+
 | Input format | Value to enter | Conversion performed |
 | --- | --- | --- |
 | Learned Pronto Hex | A learned `0000` Pronto Hex string | Converts the carrier and pulse/space durations to modulation frequency and signed microsecond timings. |
