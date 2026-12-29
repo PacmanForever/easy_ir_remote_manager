@@ -21,6 +21,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.util import slugify
 
 from .commands import validate_command_record
 from .const import (
@@ -66,8 +67,8 @@ class EasyIRRemoteManagerRemote(InfraredEmitterConsumerEntity, RemoteEntity):
 
     @property
     def suggested_object_id(self) -> str | None:
-        """Preserve the suggested entity ID for previously configured remotes."""
-        return self._entity_key
+        """Use the stored key or remote name as the suggested entity ID."""
+        return self._entity_key or slugify(self._remote_name)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
