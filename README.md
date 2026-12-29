@@ -42,15 +42,15 @@ Copy `custom_components/easy_ir_remote_manager` into the `custom_components` dir
 
 Multiple remotes may use the same emitter. Home Assistant generates the remote entity ID. Add one device entry for each appliance you control, such as a television or air conditioner, then add that appliance's IR commands. Device and command keys are generated from their names and remain stable when renamed. Find these keys in the remote entity's `catalog` attribute under **Developer Tools > States** when using them in automations.
 
-Each saved command also creates a Home Assistant button entity, named after its appliance and command, under the remote's virtual device. Press a button to test or send that command directly. The `remote` entity remains available for `remote.send_command` automations and for sending multiple commands with repeats or delays. Its `on` state means the command remote is ready, not that any controlled appliance is on.
+Each saved command also creates a Home Assistant button entity, named after its appliance and command, under the remote's virtual device. Press a button to test or send that command directly. The `remote` entity is kept out of the device controls because this integration does not map generic on/off controls to a specific appliance command. It remains available for `remote.send_command` automations and for sending multiple commands with repeats or delays.
 
 Integration overview with two configured remotes:
 
 ![Easy IR Remote Manager integration page showing two configured remotes](docs/easy-ir-remote-manager-integration.png)
 
-Device page showing the Power and Volume Up commands on Living Room Remote:
+Device page showing the Television Power and Volume Up buttons without a generic remote toggle:
 
-![Easy IR Remote Manager device with television Power and Volume Up buttons](docs/easy-ir-remote-manager-device.png)
+![Home Assistant device page with Television Power and Volume Up buttons and no remote toggle](docs/easy-ir-remote-manager-device.png)
 
 These screenshots use Home Assistant's built-in `kitchen_sink` simulated emitter and example commands. They do not use physical IR hardware or transmit IR signals.
 

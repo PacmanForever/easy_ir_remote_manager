@@ -1,5 +1,10 @@
 # Easy IR Remote Manager changelog
 
+## 0.2.10
+
+- Keep the generic remote entity available for automations without showing an unsupported on/off control on the command device.
+- Update the device screenshot to show the command buttons without the generic remote toggle.
+
 ## 0.2.9
 
 - Add manufacturer and model metadata to the configured remote device and its command buttons.

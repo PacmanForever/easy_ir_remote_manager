@@ -6,13 +6,40 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.easy_ir_remote_manager import (
     _async_update_listener,
+    async_migrate_entry,
     async_setup,
     async_setup_entry,
     async_unload_entry,
 )
 from custom_components.easy_ir_remote_manager.const import CONF_NAME, DOMAIN, PLATFORMS
+from homeassistant.const import Platform
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 import pytest
+
+
+async def test_migrate_hides_existing_remote_entity(hass) -> None:
+    """Hide an existing remote entity without disabling it."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Living room",
+        data={CONF_NAME: "Living room"},
+        version=1,
+        minor_version=0,
+    )
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    entity = registry.async_get_or_create(
+        Platform.REMOTE, DOMAIN, entry.entry_id, config_entry=entry
+    )
+
+    assert await async_migrate_entry(hass, entry)
+
+    updated_entity = registry.async_get(entity.entity_id)
+    assert updated_entity is not None
+    assert updated_entity.hidden_by == er.RegistryEntryHider.INTEGRATION
+    assert updated_entity.disabled_by is None
+    assert entry.minor_version == 1
 
 
 async def test_setup_update_and_unload_entry(hass) -> None:

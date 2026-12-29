@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.service import _load_services_file
 from homeassistant.loader import async_get_integration
 from homeassistant.setup import async_setup_component
@@ -24,24 +25,13 @@ from custom_components.easy_ir_remote_manager.const import (
     CONNECTION_RHA,
     DOMAIN,
     FORMAT_RAW,
-    MANUFACTURER,
-    MODEL,
 )
 from custom_components.easy_ir_remote_manager.remote import EasyIRRemoteManagerRemote
 
 
-def test_remote_has_sibling_style_device_info(entry) -> None:
-    """Expose the owner and model on the shared virtual remote device."""
-    device_info = EasyIRRemoteManagerRemote(entry).device_info
-
-    if isinstance(device_info, dict):
-        assert device_info["name"] == "Living room"
-        assert device_info["manufacturer"] == MANUFACTURER
-        assert device_info["model"] == MODEL
-    else:
-        assert device_info.name == "Living room"
-        assert device_info.manufacturer == MANUFACTURER
-        assert device_info.model == MODEL
+def test_remote_is_not_attached_to_the_command_device(entry) -> None:
+    """Keep the automation entity out of the device's visible controls."""
+    assert EasyIRRemoteManagerRemote(entry).device_info is None
 
 
 @pytest.fixture
@@ -227,6 +217,10 @@ async def test_home_assistant_generates_entity_id_for_new_remote(
     remote_state = hass.states.get("remote.living_room")
     assert remote_state is not None
     assert remote_state.state == "on"
+    registry = er.async_get(hass)
+    remote_entry = registry.async_get("remote.living_room")
+    assert remote_entry is not None
+    assert remote_entry.hidden_by == er.RegistryEntryHider.INTEGRATION
     integration = await async_get_integration(hass, DOMAIN)
     descriptions = await hass.async_add_executor_job(_load_services_file, integration)
     assert "send_infrared" in descriptions

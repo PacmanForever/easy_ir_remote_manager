@@ -262,6 +262,7 @@ class EasyIRRemoteManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Set up a logical remote."""
 
     VERSION = 1
+    MINOR_VERSION = 1
 
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}

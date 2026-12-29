@@ -160,10 +160,10 @@ async def test_button_reports_unavailable_emitter_and_bad_command(hass, entry) -
         await button.async_press()
 
 
-async def test_remote_and_buttons_appear_under_one_device(
+async def test_remote_remains_available_and_buttons_share_a_device(
     hass, entry, enable_custom_integrations
 ) -> None:
-    """Register the remote entity and its buttons on the shared virtual device."""
+    """Keep the remote entity separate while grouping the command buttons."""
     entry.add_to_hass(hass)
     hass.states.async_set("infrared.living_room", "unknown")
     assert await async_setup_component(hass, DOMAIN, {})
@@ -172,10 +172,13 @@ async def test_remote_and_buttons_appear_under_one_device(
     entity_registry = er.async_get(hass)
     entities = er.async_entries_for_config_entry(entity_registry, entry.entry_id)
     assert {entity.domain for entity in entities} == {"remote", "button"}
-    assert len({entity.device_id for entity in entities}) == 1
+    remote = next(entity for entity in entities if entity.domain == "remote")
+    button = next(entity for entity in entities if entity.domain == "button")
+    assert remote.device_id is None
+    assert button.device_id is not None
 
     device_registry = dr.async_get(hass)
-    device = device_registry.async_get(entities[0].device_id)
+    device = device_registry.async_get(button.device_id)
     assert device is not None
     assert device.name == "Living room"
 

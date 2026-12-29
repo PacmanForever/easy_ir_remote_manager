@@ -6,8 +6,10 @@ import voluptuous as vol
 
 from homeassistant.components import infrared
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 
 from .commands import validate_command_record
@@ -57,6 +59,24 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
+    return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Hide the remote entity from device controls by default."""
+    if entry.version == 1 and entry.minor_version < 1:
+        registry = er.async_get(hass)
+        entity_id = registry.async_get_entity_id(
+            Platform.REMOTE, DOMAIN, entry.entry_id
+        )
+        if entity_id is not None:
+            entity = registry.async_get(entity_id)
+            if entity is not None and entity.hidden_by is None:
+                registry.async_update_entity(
+                    entity_id, hidden_by=er.RegistryEntryHider.INTEGRATION
+                )
+        hass.config_entries.async_update_entry(entry, minor_version=1)
+
     return True
 
 

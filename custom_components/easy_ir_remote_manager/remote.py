@@ -20,7 +20,6 @@ from homeassistant.components.remote import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .commands import validate_command_record
@@ -31,8 +30,6 @@ from .const import (
     CONF_ENTITY_KEY,
     CONF_NAME,
     DOMAIN,
-    MANUFACTURER,
-    MODEL,
 )
 
 from .transmit import async_transmit_command
@@ -55,6 +52,7 @@ class EasyIRRemoteManagerRemote(InfraredEmitterConsumerEntity, RemoteEntity):
     _attr_translation_key = "remote"
     _attr_should_poll = False
     _attr_is_on = True
+    _attr_entity_registry_visible_default = False
     _attr_supported_features = RemoteEntityFeature.DELETE_COMMAND
 
     def __init__(self, entry: ConfigEntry) -> None:
@@ -65,12 +63,6 @@ class EasyIRRemoteManagerRemote(InfraredEmitterConsumerEntity, RemoteEntity):
         self._remote_name = entry.options.get(CONF_NAME, entry.data[CONF_NAME])
         self._entity_key = entry.data.get(CONF_ENTITY_KEY)
         self._attr_unique_id = entry.entry_id
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name=self._remote_name,
-            manufacturer=MANUFACTURER,
-            model=MODEL,
-        )
 
     @property
     def suggested_object_id(self) -> str | None:
